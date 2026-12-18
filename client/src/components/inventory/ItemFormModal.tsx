@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/useToast';
 import { CATEGORIES, STOCK_UNIT_LABELS } from '@/constants/inventory';
 
 const DECIMAL = /^\d{1,9}(\.\d{1,3})?$/;
-const MONEY = /^\d{1,9}(\.\d{1,2})?$/;
+const MONEY = /^\d{1,9}(\.\d{1,3})?$/;
 
 const itemFormSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(120, 'Name must be at most 120 characters'),

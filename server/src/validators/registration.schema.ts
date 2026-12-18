@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSupportedCurrency } from '@restaurant/shared';
 import { emailSchema, nameSchema, optionalPhoneSchema, passwordSchema } from './common.js';
 
 /**
@@ -26,6 +27,7 @@ export const registerRestaurantSchema = z
       .trim()
       .length(3, 'Use a three letter currency code, for example USD')
       .transform((value) => value.toUpperCase())
+      .refine(isSupportedCurrency, 'Select a supported currency code')
       .optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {

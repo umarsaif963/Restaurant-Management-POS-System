@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import type { MenuAddOnProfile, MenuItemProfile, MenuItemVariationProfile } from '@restaurant/shared';
 import { Modal } from '@/components/ui/Modal';
+import { useCurrency } from '@/hooks/useCurrency';
+import { fromCents, toCents } from '@/utils/money';
 
 /** Hard ceiling on a single cart line, independent of recipe stock. */
 const MAX_LINE_QUANTITY = 99;
@@ -27,6 +29,7 @@ interface ItemPickModalProps {
 }
 
 export function ItemPickModal({ item, onClose, onAdd, maxQuantity = null }: ItemPickModalProps) {
+  const { formatMoney } = useCurrency();
   const [variationId, setVariationId] = useState<string | undefined>(
     item?.variations.find((v) => v.isDefault)?.id ?? undefined,
   );
@@ -43,12 +46,12 @@ export function ItemPickModal({ item, onClose, onAdd, maxQuantity = null }: Item
   // The modal may be opened for a product the cart has since filled up.
   const effectiveQuantity = Math.min(quantity, quantityCeiling);
 
-  const baseCents = Math.round(parseFloat(item.price) * 100);
+  const baseCents = toCents(item.price);
   const variation = item.variations.find((v) => v.id === variationId);
-  const variationCents = variation ? Math.round(parseFloat(variation.priceAdjustment) * 100) : 0;
+  const variationCents = variation ? toCents(variation.priceAdjustment) : 0;
   const addOnsCents = item.addOns
     .filter((addOn) => addOnIds.includes(addOn.id))
-    .reduce((sum, addOn) => sum + Math.round(parseFloat(addOn.price) * 100), 0);
+    .reduce((sum, addOn) => sum + toCents(addOn.price), 0);
   const unitCents = baseCents + variationCents + addOnsCents;
   const lineCents = unitCents * quantity;
 
@@ -81,14 +84,17 @@ export function ItemPickModal({ item, onClose, onAdd, maxQuantity = null }: Item
             <Plus className="h-4 w-4" />
             {quantityCeiling < 1
               ? 'Out of stock'
-              : `Add to order — ${(lineCents / 100).toFixed(2)}`}
+              : `Add to order — ${formatMoney(fromCents(lineCents))}`}
           </button>
         </>
       }
     >
       <div className="space-y-4">
         <p className="text-sm text-slate-500">
-          {item.description ?? `Base price $${item.price}${variationCents !== 0 ? ` + $${(variationCents / 100).toFixed(2)}` : ''}.`}
+          {item.description ??
+            `Base price ${formatMoney(item.price)}${
+              variationCents !== 0 ? ` + ${formatMoney(fromCents(variationCents))}` : ''
+            }.`}
         </p>
 
         {item.variations.length > 0 && (
@@ -108,7 +114,9 @@ export function ItemPickModal({ item, onClose, onAdd, maxQuantity = null }: Item
                     {variationOption.name}
                     {adjustment !== 0 && (
                       <span className="ml-1 text-xs opacity-70">
-                        {adjustment > 0 ? `+$${adjustment.toFixed(2)}` : `-$${Math.abs(adjustment).toFixed(2)}`}
+                        {adjustment > 0
+                          ? `+${formatMoney(adjustment)}`
+                          : `-${formatMoney(Math.abs(adjustment))}`}
                       </span>
                     )}
                   </button>
@@ -133,7 +141,7 @@ export function ItemPickModal({ item, onClose, onAdd, maxQuantity = null }: Item
                     onClick={() => toggleAddOn(addOn)}
                   >
                     {addOn.name}
-                    <span className="ml-1 text-xs opacity-70">+${addOn.price}</span>
+                    <span className="ml-1 text-xs opacity-70">+{formatMoney(addOn.price)}</span>
                   </button>
                 );
               })}
@@ -189,7 +197,8 @@ export function ItemPickModal({ item, onClose, onAdd, maxQuantity = null }: Item
             maxLength={300}
           />
           <p className="mt-2 text-xs text-slate-400">
-            Subtotal for line: <span className="font-semibold text-slate-700">${(lineCents / 100).toFixed(2)}</span>
+            Subtotal for line:{' '}
+            <span className="font-semibold text-slate-700">{formatMoney(fromCents(lineCents))}</span>
           </p>
         </section>
       </div>

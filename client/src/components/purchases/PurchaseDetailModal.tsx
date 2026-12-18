@@ -9,6 +9,7 @@ import { extractApiError } from '@/services/api';
 import { useToast } from '@/hooks/useToast';
 import { PURCHASE_STATUS_BADGE, PURCHASE_STATUS_LABELS } from '@/constants/supply';
 import { STOCK_UNIT_LABELS } from '@/constants/inventory';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface PurchaseDetailModalProps {
   open: boolean;
@@ -18,6 +19,7 @@ interface PurchaseDetailModalProps {
 }
 
 export function PurchaseDetailModal({ open, purchase, manager, onClose }: PurchaseDetailModalProps) {
+  const { formatMoney } = useCurrency();
   const toast = useToast();
   const [confirmAction, setConfirmAction] = useState<'RECEIVE' | 'CANCEL' | null>(null);
   const [changeStatus, { isLoading }] = useChangePurchaseStatusMutation();
@@ -55,7 +57,7 @@ export function PurchaseDetailModal({ open, purchase, manager, onClose }: Purcha
       footer={
         <>
           <span className="mr-auto text-sm text-slate-500">
-            Total: <span className="font-semibold text-slate-800">${current.totalAmount}</span>
+            Total: <span className="font-semibold text-slate-800">{formatMoney(current.totalAmount)}</span>
           </span>
           {isPending && manager && (
             <>
@@ -119,8 +121,8 @@ export function PurchaseDetailModal({ open, purchase, manager, onClose }: Purcha
                     <span className="ml-1 text-xs font-normal text-slate-400">({STOCK_UNIT_LABELS[item.unit]})</span>
                   </td>
                   <td className="px-3 sm:px-4 py-2 text-slate-600">{item.quantity}</td>
-                  <td className="px-3 sm:px-4 py-2 text-slate-600">${item.unitCost}</td>
-                  <td className="px-3 sm:px-4 py-2 text-right font-medium text-slate-800">${item.amount}</td>
+                  <td className="px-3 sm:px-4 py-2 text-slate-600">{formatMoney(item.unitCost)}</td>
+                  <td className="px-3 sm:px-4 py-2 text-right font-medium text-slate-800">{formatMoney(item.amount)}</td>
                 </tr>
               ))}
             </tbody>

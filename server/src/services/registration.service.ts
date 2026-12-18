@@ -1,4 +1,9 @@
-import type { RegisterRestaurantInput, RegisterRestaurantResponse } from '@restaurant/shared';
+import {
+  DEFAULT_CURRENCY,
+  isSupportedCurrency,
+  type RegisterRestaurantInput,
+  type RegisterRestaurantResponse,
+} from '@restaurant/shared';
 import { prisma } from '../config/prisma.js';
 import { runWithScope } from '../config/tenant-context.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -46,6 +51,7 @@ export async function createRestaurantWithOwner(
     throw ApiError.conflict('An account with this email already exists');
   }
 
+  const currency = normalizeCurrencyCode(input.currency);
   const slug = await uniqueSlug(input.restaurantName);
 
   // The restaurant row is created outside a tenant scope (no tenant exists
@@ -57,7 +63,7 @@ export async function createRestaurantWithOwner(
       address: input.address ?? null,
       phone: input.phone ?? null,
       email: input.email,
-      currency: input.currency ?? 'USD',
+      currency,
       status: 'ACTIVE',
       plan: 'STARTER',
     },
@@ -70,7 +76,7 @@ export async function createRestaurantWithOwner(
         await tx.restaurantSettings.create({
           data: {
             restaurantId: restaurant.id,
-            currency: input.currency ?? 'USD',
+            currency,
           },
         });
 
@@ -114,6 +120,19 @@ export async function createRestaurantWithOwner(
       .catch(() => undefined);
     throw error;
   }
+}
+
+/**
+ * Sign-up only accepts active ISO 4217 codes; anything else is rejected before
+ * a venue is touched. Omitting the currency keeps the historical USD default.
+ */
+function normalizeCurrencyCode(currency: string | undefined): string {
+  if (!currency) return DEFAULT_CURRENCY;
+  const code = currency.trim().toUpperCase();
+  if (!isSupportedCurrency(code)) {
+    throw ApiError.badRequest('Select a supported currency code');
+  }
+  return code;
 }
 
 /**

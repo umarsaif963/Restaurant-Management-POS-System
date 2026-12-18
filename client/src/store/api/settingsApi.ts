@@ -15,7 +15,7 @@ export const settingsApi = apiSlice.injectEndpoints({
     updateSettings: build.mutation<SettingsView, UpdateSettingsInput>({
       query: (body) => ({ url: '/v1/settings', method: 'PATCH', data: body }),
       transformResponse: (response: ApiResponse<SettingsView>) => response.data!,
-      invalidatesTags: ['Settings'],
+      invalidatesTags: ['Settings', { type: 'Me' }],
     }),
   }),
 });

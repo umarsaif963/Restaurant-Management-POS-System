@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
 import { useListOrdersQuery } from '@/store/api/orderApi';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useCurrency } from '@/hooks/useCurrency';
 import {
   ORDER_STATUS_BADGE,
   ORDER_STATUS_LABELS,
@@ -23,6 +24,7 @@ import {
 const PAGE_SIZE = 20;
 
 export function OrdersPage() {
+  const { formatMoney } = useCurrency();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<OrderStatus | ''>('');
   const [orderType, setOrderType] = useState<OrderType | ''>('');
@@ -198,7 +200,7 @@ export function OrdersPage() {
                       </td>
                       <td className="px-3 sm:px-4 py-3.5">{order.items.length}</td>
                       <td className="px-3 sm:px-4 py-3.5 font-bold tabular-nums text-slate-900">
-                        ${order.grandTotal}
+                        {formatMoney(order.grandTotal)}
                       </td>
                       <td className="px-3 sm:px-4 py-3.5 text-xs text-slate-500">
                         {new Date(order.createdAt).toLocaleString(undefined, {

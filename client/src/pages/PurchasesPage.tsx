@@ -28,12 +28,14 @@ import { useListInventoryItemQuery } from '@/store/api/inventoryApi';
 import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/useToast';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useCurrency } from '@/hooks/useCurrency';
 import { PURCHASE_STATUS_BADGE, PURCHASE_STATUS_LABELS } from '@/constants/supply';
 
 const PAGE_SIZE = 20;
 const MANAGER_ROLES: readonly UserRole[] = ['ADMIN', 'MANAGER'];
 
 export function PurchasesPage() {
+  const { formatMoney } = useCurrency();
   const toast = useToast();
   const currentUser = useAppSelector((state) => state.auth.user);
   const canManage = currentUser ? MANAGER_ROLES.includes(currentUser.role) : false;
@@ -170,7 +172,7 @@ export function PurchasesPage() {
                         </td>
                         <td className="px-3 sm:px-4 py-3 text-slate-600">{purchase.supplierName}</td>
                         <td className="px-3 sm:px-4 py-3 text-slate-600">{purchase.itemCount}</td>
-                        <td className="px-3 sm:px-4 py-3 font-semibold text-slate-800">${purchase.totalAmount}</td>
+                        <td className="px-3 sm:px-4 py-3 font-semibold text-slate-800">{formatMoney(purchase.totalAmount)}</td>
                         <td className="px-3 sm:px-4 py-3">
                           <Badge variant={PURCHASE_STATUS_BADGE[purchase.status]}>
                             {PURCHASE_STATUS_LABELS[purchase.status]}

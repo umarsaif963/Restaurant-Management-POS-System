@@ -15,7 +15,7 @@ import {
 } from '@/store/api/analyticsApi';
 import { ORDER_STATUS_BADGE, ORDER_STATUS_LABELS, ORDER_TYPE_BADGE, ORDER_TYPE_LABELS } from '@/constants/order';
 import { PAYMENT_METHOD_BADGE, PAYMENT_METHOD_LABELS } from '@/constants/payment';
-import { formatMoney } from '@/utils/format';
+import { useCurrency } from '@/hooks/useCurrency';
 
 function utcDateString(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -45,6 +45,7 @@ const PRESETS = [
 ];
 
 export function ReportsPage() {
+  const { formatMoney } = useCurrency();
   const [from, setFrom] = useState(() => addDaysUtc(utcDateString(new Date()), -6));
   const [to, setTo] = useState(() => utcDateString(new Date()));
   const [limit, setLimit] = useState(10);

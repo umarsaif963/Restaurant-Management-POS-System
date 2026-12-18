@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSupportedCurrency } from '@restaurant/shared';
 import { emailSchema } from './common.js';
 
 const MAX = {
@@ -39,7 +40,8 @@ export const currencySchema = z
   .string()
   .trim()
   .length(3, 'Currency must be a 3-letter code')
-  .toUpperCase()
+  .transform((value) => value.toUpperCase())
+  .refine(isSupportedCurrency, 'Select a supported currency code')
   .optional();
 
 const updateRestaurantSchema = z

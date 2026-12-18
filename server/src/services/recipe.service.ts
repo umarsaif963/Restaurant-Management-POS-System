@@ -26,8 +26,8 @@ function toRecipe(recipe: RecipeWithRelations): RecipeProfile {
   const items = recipe.ingredients.map((ingredient) => {
     const costPerUnit = parseFloat(ingredient.inventoryItem.costPrice.toString());
     const quantity = parseFloat(ingredient.quantity.toString());
-    // quantity × unit cost, rounded at 2 decimals (money)
-    const lineCostCents = Math.round(quantity * costPerUnit * 100);
+    // quantity × unit cost, rounded to the money storage precision
+    const lineCostCents = Math.round(quantity * toCents(costPerUnit));
     return {
       id: ingredient.id,
       inventoryItemId: ingredient.inventoryItemId,

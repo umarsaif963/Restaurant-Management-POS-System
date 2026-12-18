@@ -5,7 +5,7 @@ import { idSchema, resourceIdParamsSchema } from './common.js';
 export const purchaseParamsSchema = resourceIdParamsSchema;
 
 const DECIMAL = /^\d{1,9}(\.\d{1,3})?$/;
-const MONEY = /^\d{1,9}(\.\d{1,2})?$/;
+const MONEY = /^\d{1,9}(\.\d{1,3})?$/;
 
 const quantitySchema = z
   .string()

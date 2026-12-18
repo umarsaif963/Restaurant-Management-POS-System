@@ -81,7 +81,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
 
   const revenueCents = toCents(completedToday._sum.grandTotal?.toString() ?? '0');
   const completedCount = completedToday._count._all;
-  const averageOrderValue = completedCount > 0 ? (revenueCents / completedCount / 100).toFixed(2) : '0.00';
+  const averageOrderValue = completedCount > 0 ? fromCents(Math.round(revenueCents / completedCount)) : fromCents(0);
 
   let receivedCents = 0;
   let receivedCount = 0;
@@ -148,7 +148,8 @@ export async function getSalesByDay(query: AnalyticsRangeQuery): Promise<SalesRe
       date: key,
       orders: bucket.orders,
       revenue: money(bucket.revenueCents),
-      averageOrderValue: bucket.orders > 0 ? (bucket.revenueCents / bucket.orders / 100).toFixed(2) : '0.00',
+      averageOrderValue:
+        bucket.orders > 0 ? fromCents(Math.round(bucket.revenueCents / bucket.orders)) : fromCents(0),
     });
     cursor = addDays(cursor, 1);
   }
@@ -169,7 +170,7 @@ export async function getTopItems(query: TopItemsQuery): Promise<TopSellingRepor
   const orderSets = new Map<string, Set<string>>();
   for (const row of rows) {
     const key = row.menuItemId;
-    const current = byItem.get(key) ?? { menuItemId: row.menuItemId, name: row.name, quantity: 0, revenue: '0.00', orders: 0 };
+    const current = byItem.get(key) ?? { menuItemId: row.menuItemId, name: row.name, quantity: 0, revenue: fromCents(0), orders: 0 };
     const cents = toCents(current.revenue);
     current.quantity += row.quantity;
     current.revenue = money(cents + toCents(row.lineTotal.toString()));

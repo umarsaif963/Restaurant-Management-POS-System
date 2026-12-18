@@ -24,10 +24,12 @@ export function toRestaurantProfile(restaurant: Restaurant): RestaurantProfile {
 
 export function toRestaurantSettingsProfile(
   settings: RestaurantSettings,
+  restaurantCurrency?: string,
 ): RestaurantSettingsProfile {
   return {
     id: settings.id,
-    currency: settings.currency,
+    // The Restaurant row is the canonical base-currency source for a tenant.
+    currency: restaurantCurrency ?? settings.currency,
     taxPercentage: settings.taxPercentage.toString(),
     serviceChargePct: settings.serviceChargePct.toString(),
     receiptHeader: settings.receiptHeader,
@@ -43,6 +45,6 @@ export function toRestaurantSettingsProfile(
 export function toSettingsView(record: SettingsRecord): SettingsView {
   return {
     restaurant: toRestaurantProfile(record.restaurant),
-    settings: toRestaurantSettingsProfile(record),
+    settings: toRestaurantSettingsProfile(record, record.restaurant.currency),
   };
 }

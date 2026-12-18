@@ -145,6 +145,9 @@ export interface AuthUser {
   restaurantId: string | null;
   restaurantName: string | null;
   restaurantSlug: string | null;
+  /** Base currency of the authenticated tenant (ISO 4217 code). `null` only
+   *  for the platform operator, who is not tied to a venue. */
+  restaurantCurrency: string | null;
   permissions: Permission[];
   lastLoginAt: string | null;
   createdAt: string;

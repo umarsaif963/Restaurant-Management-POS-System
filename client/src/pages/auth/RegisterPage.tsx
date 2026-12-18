@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { DEFAULT_CURRENCY, isSupportedCurrency } from '@restaurant/shared';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { LoginShell } from '@/components/auth/LoginShell';
 import { LoginIllustration } from '@/components/auth/LoginIllustration';
+import { CurrencySelect } from '@/components/ui/CurrencySelect';
 import { FormField } from '@/components/ui/FormField';
 import { Spinner } from '@/components/ui/Spinner';
 import { useGetMeQuery } from '@/store/api/authApi';
@@ -31,7 +33,12 @@ const registerSchema = z
     email: z.string().trim().toLowerCase().email('Enter a valid email address'),
     phone: z.string().trim().max(30).optional(),
     address: z.string().trim().max(240).optional(),
-    currency: z.string().trim().length(3, 'Use a three-letter currency code').optional(),
+    currency: z
+      .string()
+      .trim()
+      .transform((value) => value.toUpperCase())
+      .refine(isSupportedCurrency, 'Select a supported currency')
+      .optional(),
     password: passwordSchema,
     confirmPassword: z.string().trim(),
   })
@@ -213,6 +220,7 @@ export function RegisterPage() {
 
   const {
     register,
+    control,
     trigger,
     getValues,
     watch,
@@ -220,7 +228,7 @@ export function RegisterPage() {
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { currency: 'USD' },
+    defaultValues: { currency: DEFAULT_CURRENCY },
   });
 
   // Any field edit after a code was staged invalidates the staged payload.
@@ -416,14 +424,20 @@ export function RegisterPage() {
               label="Currency"
               htmlFor="currency"
               error={errors.currency?.message}
-              hint="Three-letter code, e.g. USD or EUR."
+              hint="Search by country, currency name or code. You can change this later."
               required
             >
-              <input
-                id="currency"
-                className="input py-2.5"
-                autoComplete="off"
-                {...register('currency')}
+              <Controller
+                control={control}
+                name="currency"
+                render={({ field }) => (
+                  <CurrencySelect
+                    id="currency"
+                    value={field.value ?? DEFAULT_CURRENCY}
+                    onChange={field.onChange}
+                    invalid={Boolean(errors.currency)}
+                  />
+                )}
               />
             </FormField>
           </>

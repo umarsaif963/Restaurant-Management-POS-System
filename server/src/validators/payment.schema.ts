@@ -14,7 +14,7 @@ export const refundParamsSchema = z.object({
 const amountSchema = z
   .string()
   .trim()
-  .regex(/^\d{1,8}(\.\d{1,2})?$/, 'Enter a valid amount (up to 8 digits, 2 decimals)')
+  .regex(/^\d{1,8}(\.\d{1,3})?$/, 'Enter a valid amount (up to 8 digits, 3 decimals)')
   .refine((value) => Number(value) > 0, 'Amount must be greater than zero');
 
 const optionalClearedText = (max: number, message: string) =>

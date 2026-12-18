@@ -11,6 +11,8 @@ import { useCreatePurchaseMutation, useUpdatePurchaseMutation } from '@/store/ap
 import { extractApiError } from '@/services/api';
 import { useToast } from '@/hooks/useToast';
 import { STOCK_UNIT_LABELS } from '@/constants/inventory';
+import { useCurrency } from '@/hooks/useCurrency';
+import { MONEY_FACTOR } from '@/utils/money';
 
 const purchaseFormSchema = z.object({
   supplierId: z.string().min(1, 'Supplier is required'),
@@ -38,11 +40,12 @@ function lineTotal(quantity: string, unitCost: string): number {
   const qty = Number(quantity);
   const cost = Number(unitCost);
   if (!Number.isFinite(qty) || !Number.isFinite(cost)) return 0;
-  return Math.round(qty * cost * 100) / 100;
+  return Math.round(qty * cost * MONEY_FACTOR) / MONEY_FACTOR;
 }
 
 export function PurchaseFormModal({ open, purchase, suppliers, inventoryItems, onClose }: PurchaseFormModalProps) {
   const toast = useToast();
+  const { formatMoney } = useCurrency();
   const isEdit = purchase !== null;
 
   const [createPurchase, { isLoading: creating }] = useCreatePurchaseMutation();
@@ -124,7 +127,7 @@ export function PurchaseFormModal({ open, purchase, suppliers, inventoryItems, o
       footer={
         <>
           <span className="mr-auto text-sm text-slate-500">
-            Total: <span className="font-semibold text-slate-800">${total.toFixed(2)}</span>
+            Total: <span className="font-semibold text-slate-800">{formatMoney(total)}</span>
           </span>
           <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>
             Cancel
@@ -200,7 +203,7 @@ export function PurchaseFormModal({ open, purchase, suppliers, inventoryItems, o
                   onChange={(event) => updateLine(index, { unitCost: event.target.value })}
                 />
                 <span className="w-20 shrink-0 text-right text-xs font-medium text-slate-600">
-                  ${lineTotal(line.quantity, line.unitCost).toFixed(2)}
+                  {formatMoney(lineTotal(line.quantity, line.unitCost))}
                 </span>
                 <button
                   type="button"

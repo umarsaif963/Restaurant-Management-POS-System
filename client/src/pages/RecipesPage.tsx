@@ -15,12 +15,14 @@ import { useListItemsQuery } from '@/store/api/menuApi';
 import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/useToast';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useCurrency } from '@/hooks/useCurrency';
 import { STOCK_UNIT_LABELS } from '@/constants/inventory';
 
 const PAGE_SIZE = 20;
 const MANAGER_ROLES: readonly UserRole[] = ['ADMIN', 'MANAGER'];
 
 export function RecipesPage() {
+  const { formatMoney } = useCurrency();
   const toast = useToast();
   const currentUser = useAppSelector((state) => state.auth.user);
   const canManage = currentUser ? MANAGER_ROLES.includes(currentUser.role) : false;
@@ -131,7 +133,7 @@ export function RecipesPage() {
                               {recipe.ingredients.map((ingredient) => (
                                 <li key={ingredient.id} className="text-xs text-slate-600">
                                   {ingredient.quantity} {STOCK_UNIT_LABELS[ingredient.unit]} {ingredient.itemName}
-                                  <span className="ml-1 text-slate-400">(${ingredient.lineCost})</span>
+                                  <span className="ml-1 text-slate-400">({formatMoney(ingredient.lineCost)})</span>
                                 </li>
                               ))}
                             </ul>
@@ -140,8 +142,8 @@ export function RecipesPage() {
                           )}
                         </td>
                         <td className="px-3 sm:px-4 py-3 text-slate-600">{recipe.yield}</td>
-                        <td className="px-3 sm:px-4 py-3 font-medium text-slate-800">${recipe.totalCost}</td>
-                        <td className="px-3 sm:px-4 py-3 text-slate-600">${recipe.costPerUnit}</td>
+                        <td className="px-3 sm:px-4 py-3 font-medium text-slate-800">{formatMoney(recipe.totalCost)}</td>
+                        <td className="px-3 sm:px-4 py-3 text-slate-600">{formatMoney(recipe.costPerUnit)}</td>
                         <td className="px-3 sm:px-4 py-3">
                           {canManage && (
                             <div className="flex justify-end gap-1">

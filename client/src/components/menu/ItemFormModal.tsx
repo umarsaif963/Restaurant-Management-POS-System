@@ -24,7 +24,7 @@ import { MENU_ITEM_STATUS_LABELS } from '@/constants/menu';
 
 const itemFormSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100, 'Name must be at most 100 characters'),
-  price: z.string().trim().regex(/^\d{1,6}(\.\d{1,2})?$/, 'Enter a valid price, e.g. 9.50'),
+  price: z.string().trim().regex(/^\d{1,6}(\.\d{1,3})?$/, 'Enter a valid price, e.g. 9.50'),
   sku: z.string().trim().max(20, 'SKU must be at most 20 characters'),
   categoryId: z.string().min(1, 'Category is required'),
   taxRate: z.string().trim().regex(/^\d{1,3}(\.\d{1,2})?$/, 'Enter a valid percentage'),

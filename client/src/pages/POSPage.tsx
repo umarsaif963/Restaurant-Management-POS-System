@@ -28,7 +28,8 @@ import { useListCategoriesQuery, useListItemsQuery } from '@/store/api/menuApi';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useToast } from '@/hooks/useToast';
 import { ORDER_TYPE_BADGE, ORDER_TYPE_LABELS } from '@/constants/order';
-import { percentOf } from '@/utils/money';
+import { useCurrency } from '@/hooks/useCurrency';
+import { fromCents, percentOf, toCents } from '@/utils/money';
 import {
   describeCartLimit,
   evaluateCartAvailability,
@@ -60,6 +61,7 @@ const MAX_LINE_QUANTITY = 99;
 
 export function POSPage() {
   const toast = useToast();
+  const { formatMoney } = useCurrency();
 
   const { data: settings } = useGetSettingsQuery();
   const { data: tables } = useListTablesQuery();
@@ -258,9 +260,9 @@ export function POSPage() {
     let tax = 0;
     for (const line of cart) {
       const unit =
-        Math.round(parseFloat(line.basePrice) * 100) +
-        Math.round(parseFloat(line.priceAdjustment) * 100) +
-        line.addOns.reduce((sum, addOn) => sum + Math.round(parseFloat(addOn.price) * 100), 0);
+        toCents(line.basePrice) +
+        toCents(line.priceAdjustment) +
+        line.addOns.reduce((sum, addOn) => sum + toCents(addOn.price), 0);
       subtotal += unit * line.quantity;
       tax += percentOf(unit * line.quantity, line.taxRate);
     }
@@ -526,7 +528,7 @@ export function POSPage() {
                           {item.name}
                         </p>
                         <p className="mt-1 text-[15px] font-bold text-brand-700">
-                          ${item.price}
+                          {formatMoney(item.price)}
                           {hasOptions && !soldOut && (
                             <span className="ml-2 text-xs font-medium text-slate-400">
                               Customize
@@ -612,12 +614,9 @@ export function POSPage() {
             <ul className="space-y-3">
               {cart.map((line) => {
                 const unit =
-                  Math.round(parseFloat(line.basePrice) * 100) +
-                  Math.round(parseFloat(line.priceAdjustment) * 100) +
-                  line.addOns.reduce(
-                    (sum, addOn) => sum + Math.round(parseFloat(addOn.price) * 100),
-                    0,
-                  );
+                  toCents(line.basePrice) +
+                  toCents(line.priceAdjustment) +
+                  line.addOns.reduce((sum, addOn) => sum + toCents(addOn.price), 0);
                 const lineTotal = unit * line.quantity;
                 // Judge the ceiling without this line's own claim on stock.
                 const lineAvailability = (() => {
@@ -640,7 +639,7 @@ export function POSPage() {
                         {line.quantity} × {line.name}
                       </p>
                       <p className="text-sm font-semibold text-slate-800">
-                        ${(lineTotal / 100).toFixed(2)}
+                        {formatMoney(fromCents(lineTotal))}
                       </p>
                     </div>
                     {line.variationName && (
@@ -648,7 +647,9 @@ export function POSPage() {
                     )}
                     {line.addOns.length > 0 && (
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {line.addOns.map((addOn) => `${addOn.name} +$${addOn.price}`).join(', ')}
+                        {line.addOns
+                          .map((addOn) => `${addOn.name} +${formatMoney(addOn.price)}`)
+                          .join(', ')}
                       </p>
                     )}
                     {line.notes && (
@@ -720,21 +721,21 @@ export function POSPage() {
               <div className="mt-4 space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-sm ring-1 ring-slate-100">
                 <div className="flex justify-between text-slate-500">
                   <span>Subtotal</span>
-                  <span className="font-medium text-slate-700">${(totals.subtotal / 100).toFixed(2)}</span>
+                  <span className="font-medium text-slate-700">{formatMoney(fromCents(totals.subtotal))}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>Tax</span>
-                  <span className="font-medium text-slate-700">${(totals.tax / 100).toFixed(2)}</span>
+                  <span className="font-medium text-slate-700">{formatMoney(fromCents(totals.tax))}</span>
                 </div>
                 {Number(serviceChargePct) > 0 && orderType === 'DINE_IN' && (
                   <div className="flex justify-between text-slate-500">
                     <span>Service charge ({serviceChargePct}%)</span>
-                    <span className="font-medium text-slate-700">${(totals.service / 100).toFixed(2)}</span>
+                    <span className="font-medium text-slate-700">{formatMoney(fromCents(totals.service))}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2.5 text-base font-bold text-slate-900">
                   <span>Total</span>
-                  <span className="tracking-tight">${(totals.total / 100).toFixed(2)}</span>
+                  <span className="tracking-tight">{formatMoney(fromCents(totals.total))}</span>
                 </div>
               </div>
 
@@ -772,7 +773,7 @@ export function POSPage() {
             <span className="text-xs text-slate-500">View current order</span>
           </span>
           <span className="text-base font-bold text-slate-900">
-            ${(totals.total / 100).toFixed(2)}
+            {formatMoney(fromCents(totals.total))}
           </span>
         </button>
       </div>

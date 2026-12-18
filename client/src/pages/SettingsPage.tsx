@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Upload, UtensilsCrossed } from 'lucide-react';
-import type { SettingsView, UpdateSettingsInput } from '@restaurant/shared';
+import { DEFAULT_CURRENCY, isSupportedCurrency, type SettingsView, type UpdateSettingsInput } from '@restaurant/shared';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
+import { CurrencySelect } from '@/components/ui/CurrencySelect';
 import { FormField } from '@/components/ui/FormField';
 import { Spinner } from '@/components/ui/Spinner';
 import { useGetSettingsQuery, useUpdateSettingsMutation } from '@/store/api/settingsApi';
@@ -54,7 +55,11 @@ const formSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address').or(z.literal('')),
   phone: z.string().trim().max(40, 'Phone is too long'),
   address: z.string().trim().max(300, 'Address is too long'),
-  currency: z.string().trim().toUpperCase().length(3, 'Currency must be a 3-letter code'),
+  currency: z
+    .string()
+    .trim()
+    .transform((value) => value.toUpperCase())
+    .refine(isSupportedCurrency, 'Select a supported currency'),
   taxPercentage: z.string().trim().regex(/^\d{1,3}(\.\d{1,2})?$/, 'Enter a valid percentage'),
   serviceChargePct: z.string().trim().regex(/^\d{1,3}(\.\d{1,2})?$/, 'Enter a valid percentage'),
   orderNumberPrefix: z.string().trim().min(1, 'Prefix is required').max(12, 'Prefix is too long'),
@@ -202,6 +207,7 @@ export function SettingsPage() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -355,8 +361,25 @@ export function SettingsPage() {
             <FormField label="Address" htmlFor="s-address" error={errors.address?.message}>
               <input id="s-address" className="input" {...register('address')} />
             </FormField>
-            <FormField label="Currency (3-letter)" htmlFor="s-currency" error={errors.currency?.message} required>
-              <input id="s-currency" className="input uppercase" maxLength={3} {...register('currency')} />
+            <FormField
+              label="Base currency"
+              htmlFor="s-currency"
+              error={errors.currency?.message}
+              hint="Used for prices, orders, receipts and reports across this restaurant."
+              required
+            >
+              <Controller
+                control={control}
+                name="currency"
+                render={({ field }) => (
+                  <CurrencySelect
+                    id="s-currency"
+                    value={field.value ?? DEFAULT_CURRENCY}
+                    onChange={field.onChange}
+                    invalid={Boolean(errors.currency)}
+                  />
+                )}
+              />
             </FormField>
             <FormField label="Tax percentage" htmlFor="s-tax" error={errors.taxPercentage?.message} required>
               <input id="s-tax" className="input" placeholder="e.g. 10" {...register('taxPercentage')} />

@@ -26,7 +26,7 @@ import {
 } from '@/store/api/analyticsApi';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PAYMENT_METHOD_BADGE, PAYMENT_METHOD_LABELS } from '@/constants/payment';
-import { formatMoney } from '@/utils/format';
+import { useCurrency } from '@/hooks/useCurrency';
 
 function Metric({
   label,
@@ -80,6 +80,7 @@ function MetricSkeleton() {
 }
 
 function SalesBars({ items }: { items: SalesReport['items'] }) {
+  const { formatMoney } = useCurrency();
   const values = items.map((item) => Number(item.revenue));
   const max = Math.max(...values, 0);
   return (
@@ -137,6 +138,7 @@ function TablePills({ summary }: { summary: DashboardSummary }) {
 }
 
 function PaymentRows({ report }: { report: PaymentMethodReport }) {
+  const { formatMoney } = useCurrency();
   if (report.items.length === 0) {
     return (
       <EmptyState
@@ -168,6 +170,7 @@ function PaymentRows({ report }: { report: PaymentMethodReport }) {
 }
 
 export function DashboardPage() {
+  const { formatMoney } = useCurrency();
   const permissions = usePermissions();
   const can = (...needed: Permission[]) => needed.some((permission) => permissions.includes(permission));
 

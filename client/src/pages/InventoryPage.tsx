@@ -33,7 +33,7 @@ import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/useToast';
 import { useDebounce } from '@/hooks/useDebounce';
 import { STOCK_HEALTH_BADGE, STOCK_HEALTH_LABELS, STOCK_UNIT_LABELS } from '@/constants/inventory';
-import { formatMoney } from '@/utils/format';
+import { useCurrency } from '@/hooks/useCurrency';
 
 const PAGE_SIZE = 20;
 const MANAGER_ROLES: readonly UserRole[] = ['ADMIN', 'MANAGER'];
@@ -209,6 +209,7 @@ function PaginationFooter({
 }
 
 export function InventoryPage() {
+  const { formatMoney } = useCurrency();
   const toast = useToast();
   const currentUser = useAppSelector((state) => state.auth.user);
   const canManage = currentUser ? MANAGER_ROLES.includes(currentUser.role) : false;

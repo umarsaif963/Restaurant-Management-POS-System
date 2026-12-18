@@ -37,12 +37,12 @@ const optionalClearedText = (max: number, message: string) =>
 const moneySchema = z
   .string()
   .trim()
-  .regex(/^\d{1,6}(\.\d{1,2})?$/, 'Enter a valid price, e.g. 9.50');
+  .regex(/^\d{1,6}(\.\d{1,3})?$/, 'Enter a valid price, e.g. 9.50');
 
 const signedMoneySchema = z
   .string()
   .trim()
-  .regex(/^-?\d{1,6}(\.\d{1,2})?$/, 'Enter a valid adjustment, e.g. 1.50 or -2.00');
+  .regex(/^-?\d{1,6}(\.\d{1,3})?$/, 'Enter a valid adjustment, e.g. 1.50 or -2.00');
 
 const taxRateSchema = z
   .string()

@@ -1,8 +1,10 @@
-import type {
-  RegisterRestaurantInput,
-  RegisterRestaurantResponse,
-  SignupOtpDispatch,
-  VerifySignupOtpInput,
+import {
+  DEFAULT_CURRENCY,
+  isSupportedCurrency,
+  type RegisterRestaurantInput,
+  type RegisterRestaurantResponse,
+  type SignupOtpDispatch,
+  type VerifySignupOtpInput,
 } from '@restaurant/shared';
 import { prisma } from '../config/prisma.js';
 import { env } from '../config/env.js';
@@ -179,6 +181,10 @@ function renderOtpEmail(params: {
  */
 export async function requestSignupOtp(input: RegisterRestaurantInput): Promise<SignupOtpDispatch> {
   const email = normalizeEmail(input.email);
+  const currency = (input.currency ?? DEFAULT_CURRENCY).trim().toUpperCase();
+  if (!isSupportedCurrency(currency)) {
+    throw ApiError.badRequest('Select a supported currency code');
+  }
 
   await assertEmailAvailable(email);
 
@@ -204,7 +210,7 @@ export async function requestSignupOtp(input: RegisterRestaurantInput): Promise<
     ownerName: input.ownerName.trim(),
     phone: input.phone ?? null,
     address: input.address ?? null,
-    currency: (input.currency ?? 'USD').toUpperCase(),
+    currency,
     passwordHash,
     attempts: 0,
     expiresAt,

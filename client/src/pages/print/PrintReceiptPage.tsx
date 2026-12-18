@@ -6,11 +6,7 @@ import { useListOrderPaymentsQuery } from '@/store/api/paymentApi';
 import { Spinner } from '@/components/ui/Spinner';
 import { PAYMENT_METHOD_LABELS } from '@/constants/payment';
 import { PAYMENT_STATUS_LABELS } from '@/constants/order';
-
-function money(value: string | number): string {
-  const amount = typeof value === 'string' ? parseFloat(value) : value;
-  return `${amount < 0 ? '-' : ''}$${Math.abs(amount).toFixed(2)}`;
-}
+import { formatMoney } from '@/utils/format';
 
 const META_LABELS = {
   orderNumber: 'Order',
@@ -61,6 +57,7 @@ export function PrintReceiptPage() {
   }
 
   const order = receipt.order;
+  const money = (value: string | number) => formatMoney(value, receipt.currency);
   const showTax = receipt.showTaxOnReceipt && Number(order.taxAmount) !== 0;
   const showServiceCharge = receipt.showServiceChargeOnReceipt && Number(order.serviceChargeAmount) !== 0;
 
@@ -142,7 +139,9 @@ export function PrintReceiptPage() {
                     {item.variationName && <p className="ml-5 text-xs text-slate-500">{item.variationName}</p>}
                     {item.addOns && item.addOns.length > 0 && (
                       <p className="ml-5 text-xs text-slate-500">
-                        {item.addOns.map((addOn) => `${addOn.name} +${Number(addOn.price).toFixed(2)}`).join(', ')}
+                        {item.addOns
+                          .map((addOn) => `${addOn.name} +${money(addOn.price)}`)
+                          .join(', ')}
                       </p>
                     )}
                   </li>

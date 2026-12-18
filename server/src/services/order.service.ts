@@ -706,7 +706,9 @@ export async function updateStatus(
             where: { id: customer.id },
             data: {
               totalOrders: customer.totalOrders + 1,
-              totalSpending: (parseFloat(customer.totalSpending.toString()) + parseFloat(next.grandTotal.toString())).toFixed(2),
+              totalSpending: fromCents(
+                toCents(customer.totalSpending.toString()) + toCents(next.grandTotal.toString()),
+              ),
             },
           });
         }

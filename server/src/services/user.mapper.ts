@@ -13,7 +13,7 @@ export interface UserRow {
   role: UserRole;
   status: UserStatus;
   restaurantId: string | null;
-  restaurant?: { name: string; slug: string } | null;
+  restaurant?: { name: string; slug: string; currency: string } | null;
   extraPermissions: Permission[];
   restrictedPermissions: Permission[];
   mustChangePassword: boolean;
@@ -36,7 +36,7 @@ export const userAuthSelect = {
   role: true,
   status: true,
   restaurantId: true,
-  restaurant: { select: { name: true, slug: true } },
+  restaurant: { select: { name: true, slug: true, currency: true } },
   extraPermissions: true,
   restrictedPermissions: true,
   mustChangePassword: true,
@@ -62,6 +62,7 @@ export function toAuthUser(row: UserRow): AuthUser {
     restaurantId: row.restaurantId,
     restaurantName: row.restaurant?.name ?? null,
     restaurantSlug: row.restaurant?.slug ?? null,
+    restaurantCurrency: row.restaurant?.currency ?? null,
     permissions: resolveUserPermissions({
       role: row.role,
       extraPermissions: row.extraPermissions,

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { History } from 'lucide-react';
 import { useListInventoryTransactionsQuery } from '@/store/api/inventoryApi';
 import { formatDateTime } from '@/utils/format';
+import { useCurrency } from '@/hooks/useCurrency';
 import { INVENTORY_TRANSACTION_TYPE_BADGE, INVENTORY_TRANSACTION_TYPE_LABELS } from '@/constants/inventory';
 
 interface TransactionsModalProps {
@@ -16,6 +17,7 @@ interface TransactionsModalProps {
 }
 
 export function TransactionsModal({ open, item, onClose }: TransactionsModalProps) {
+  const { formatMoney } = useCurrency();
   const query: ListInventoryTransactionsQuery | undefined = item ? { itemId: item.id, limit: 50 } : undefined;
   const { data, isFetching } = useListInventoryTransactionsQuery(query, { skip: !item });
 
@@ -60,7 +62,9 @@ export function TransactionsModal({ open, item, onClose }: TransactionsModalProp
               </div>
               <div className="text-right">
                 <p className="text-sm font-medium text-slate-700">Balance {txn.balanceAfter ?? '—'}</p>
-                {txn.unitCost && <p className="text-xs text-slate-400">unit cost ${txn.unitCost}</p>}
+                {txn.unitCost && (
+                  <p className="text-xs text-slate-400">unit cost {formatMoney(txn.unitCost)}</p>
+                )}
               </div>
             </div>
           ))}

@@ -17,6 +17,7 @@ import { useListCategoriesQuery, useListItemsQuery } from '@/store/api/menuApi';
 import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/useToast';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useCurrency } from '@/hooks/useCurrency';
 import { extractApiError } from '@/services/api';
 import { INVENTORY_TRANSACTION_TYPE_BADGE, INVENTORY_TRANSACTION_TYPE_LABELS } from '@/constants/inventory';
 import { PAYMENT_METHOD_ORDER, PAYMENT_METHOD_LABELS, PAYMENT_METHOD_BADGE } from '@/constants/payment';
@@ -56,6 +57,7 @@ interface OrderDetailModalProps {
 
 export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
   const toast = useToast();
+  const { currency, formatMoney } = useCurrency();
   const currentUser = useAppSelector((state) => state.auth.user);
   const canOperate = currentUser ? FRONT_OF_HOUSE.includes(currentUser.role) : false;
 
@@ -169,7 +171,10 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
       const appliedAmount = method === 'CASH' && tendered ? tendered : amount;
       const body = { amount: appliedAmount, method, notes: notes || undefined };
       await recordPayment({ id: order.id, ...body }).unwrap();
-      toast.success('Payment recorded', `${PAYMENT_METHOD_LABELS[method]} of ${body.amount} accepted.`);
+      toast.success(
+        'Payment recorded',
+        `${PAYMENT_METHOD_LABELS[method]} of ${formatMoney(body.amount)} accepted.`,
+      );
       setAmount('');
       setTendered('');
       setNotes('');
@@ -187,7 +192,10 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
     try {
       const body = { amount: refundAmount || paymentAmount, notes: refundNotes || undefined };
       await refundPayment({ id: order.id, paymentId, body }).unwrap();
-      toast.success('Refund recorded', `$${Number(refundAmount || paymentAmount).toFixed(2)} refunded.`);
+      toast.success(
+        'Refund recorded',
+        `${formatMoney(refundAmount || paymentAmount)} refunded.`,
+      );
       setShowRefundInput(null);
       setRefundAmount('');
       setRefundNotes('');
@@ -353,7 +361,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                         }
                       >
                         <span className="font-medium text-slate-700">{item.name}</span>
-                        <span className="shrink-0 text-brand-700">${item.price}</span>
+                        <span className="shrink-0 text-brand-700">{formatMoney(item.price)}</span>
                       </button>
                     );
                   })}
@@ -377,13 +385,15 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                       {item.variationName && <p className="text-xs text-slate-500">{item.variationName}</p>}
                       {item.addOns && item.addOns.length > 0 && (
                         <p className="text-xs text-slate-500">
-                          {item.addOns.map((addOn) => `${addOn.name} +$${addOn.price}`).join(', ')}
+                          {item.addOns
+                            .map((addOn) => `${addOn.name} +${formatMoney(addOn.price)}`)
+                            .join(', ')}
                         </p>
                       )}
                       {item.notes && <p className="text-xs italic text-slate-400">“{item.notes}”</p>}
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
-                      <p className="text-sm font-semibold text-slate-800">${item.lineTotal}</p>
+                      <p className="text-sm font-semibold text-slate-800">{formatMoney(item.lineTotal)}</p>
                       {canEditItems && (
                         <button
                           type="button"
@@ -405,32 +415,32 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
           <section className="space-y-1 border-t border-slate-100 pt-3 text-sm">
             <div className="flex justify-between text-slate-500">
               <span>Subtotal</span>
-              <span>${order.subtotal}</span>
+              <span>{formatMoney(order.subtotal)}</span>
             </div>
             {Number(order.itemDiscountTotal) !== 0 && (
               <div className="flex justify-between text-slate-500">
                 <span>Item discounts</span>
-                <span>${order.itemDiscountTotal}</span>
+                <span>{formatMoney(order.itemDiscountTotal)}</span>
               </div>
             )}
             <div className="flex justify-between text-slate-500">
               <span>Tax</span>
-              <span>${order.taxAmount}</span>
+              <span>{formatMoney(order.taxAmount)}</span>
             </div>
             {Number(order.serviceChargeAmount) !== 0 && (
               <div className="flex justify-between text-slate-500">
                 <span>Service charge</span>
-                <span>${order.serviceChargeAmount}</span>
+                <span>{formatMoney(order.serviceChargeAmount)}</span>
               </div>
             )}
             <div className="flex justify-between pt-2 text-base font-semibold text-slate-800">
               <span>Total</span>
-              <span>${order.grandTotal}</span>
+              <span>{formatMoney(order.grandTotal)}</span>
             </div>
             {Number(order.balanceDue) !== 0 && (
               <div className="flex justify-between text-sm text-red-600">
                 <span>Balance due</span>
-                <span>${order.balanceDue}</span>
+                <span>{formatMoney(order.balanceDue)}</span>
               </div>
             )}
           </section>
@@ -443,7 +453,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs text-slate-500">Amount ($)</label>
+                  <label className="block text-xs text-slate-500">Amount ({currency})</label>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -471,7 +481,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
               {method === 'CASH' && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs text-slate-500">Cash tendered ($)</label>
+                    <label className="block text-xs text-slate-500">Cash tendered ({currency})</label>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -483,7 +493,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                   </div>
                   {tendered && Number(tendered) > Number(amount || order.balanceDue) && (
                     <div className="flex items-center text-sm text-green-700">
-                      Change due: ${(Number(tendered) - Number(amount || order.balanceDue)).toFixed(2)}
+                      Change due: {formatMoney(Number(tendered) - Number(amount || order.balanceDue))}
                     </div>
                   )}
                 </div>
@@ -534,7 +544,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                               <Badge variant={PAYMENT_METHOD_BADGE[p.method]}>
                                 {PAYMENT_METHOD_LABELS[p.method]}
                               </Badge>
-                              <span className="font-semibold text-slate-800">${p.amount}</span>
+                              <span className="font-semibold text-slate-800">{formatMoney(p.amount)}</span>
                               {p.isRefund && (
                                 <Badge variant="red">Refund of {p.refundOfId?.slice(0, 8)}</Badge>
                               )}
@@ -543,7 +553,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                               {p.receivedByName ?? '—'} · {new Date(p.paidAt).toLocaleTimeString()}
                             </div>
                             {p.changeDue ? (
-                              <div className="text-xs text-green-700">Change ${p.changeDue}</div>
+                              <div className="text-xs text-green-700">Change {formatMoney(p.changeDue)}</div>
                             ) : null}
                           </div>
                           {!p.isRefund && isManagerOrAdmin && (

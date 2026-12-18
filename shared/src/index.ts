@@ -5,6 +5,15 @@
 
 import type { AuthUser } from './tenant.js';
 
+export {
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  isSupportedCurrency,
+  getCurrencyInfo,
+  resolveCurrencyCode,
+  type CurrencyInfo,
+} from './currencies.js';
+
 export type Environment = 'development' | 'test' | 'production';
 
 export interface ApiErrorItem {

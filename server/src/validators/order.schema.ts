@@ -44,7 +44,7 @@ export const createOrderSchema = z.object({
   discountAmount: z
     .string()
     .trim()
-    .regex(/^\d{1,6}(\.\d{1,2})?$/, 'Enter a valid discount amount')
+    .regex(/^\d{1,6}(\.\d{1,3})?$/, 'Enter a valid discount amount')
     .optional(),
   items: z
     .array(createOrderItemSchema)

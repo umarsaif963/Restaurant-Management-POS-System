@@ -15,7 +15,7 @@ const moneyUpTo = (message: string) =>
   z
     .string()
     .trim()
-    .regex(/^\d{1,9}(\.\d{1,2})?$/, message)
+    .regex(/^\d{1,9}(\.\d{1,3})?$/, message)
     .refine((value) => Number(value) >= 0, 'Value must not be negative');
 
 const optionalClearedText = (max: number, message: string) =>
