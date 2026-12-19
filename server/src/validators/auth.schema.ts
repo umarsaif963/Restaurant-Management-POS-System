@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailSchema, passwordSchema } from './common.js';
+import { emailSchema, nameSchema, optionalPhoneSchema, passwordSchema } from './common.js';
 
 export const loginSchema = z.object({
   email: emailSchema,
@@ -19,3 +19,18 @@ export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Enter your current password').max(128),
   newPassword: passwordSchema,
 });
+
+/**
+ * Self-service profile update. Only personal details are editable here; role,
+ * status and restaurant membership are managed through the employee admin.
+ */
+export const updateProfileSchema = z
+  .object({
+    name: nameSchema.optional(),
+    email: emailSchema.optional(),
+    phone: optionalPhoneSchema.nullable(),
+  })
+  .refine(
+    (data) => data.name !== undefined || data.email !== undefined || data.phone !== undefined,
+    { message: 'Provide at least one field to update' },
+  );

@@ -42,8 +42,8 @@ interface PreviewFrameProps {
 
 /** Browser-style chrome that stages a preview like a real product window. */
 export function PreviewFrame({
-  title = 'Restaurant POS',
-  address = 'app.restaurant-pos.example',
+  title = 'OrderRail',
+  address = 'app.orderrail.example',
   children,
   compact = false,
   className = '',

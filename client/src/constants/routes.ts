@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import type { Permission } from '@restaurant/shared';
 
-export const APP_NAME = 'Restaurant POS';
+export const APP_NAME = 'OrderRail';
 export const APP_VERSION = '2.0.0';
 export const PLATFORM_NAME = 'Restaurant Platform Console';
 

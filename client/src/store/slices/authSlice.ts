@@ -47,6 +47,13 @@ const authSlice = createSlice({
         state.status = 'unauthenticated';
       })
       .addMatcher(
+        authApi.endpoints.updateProfile.matchFulfilled,
+        (state, action: PayloadAction<AuthUser>) => {
+          state.user = action.payload;
+          state.status = 'authenticated';
+        },
+      )
+      .addMatcher(
         authApi.endpoints.login.matchFulfilled,
         (state, action: PayloadAction<AuthUser>) => {
           state.user = action.payload;

@@ -164,6 +164,12 @@ export interface ChangePasswordInput {
   newPassword: string;
 }
 
+export interface UpdateProfileInput {
+  name?: string;
+  email?: string;
+  phone?: string | null;
+}
+
 // ---- User management DTOs --------------------------------------
 
 // Employee management DTOs live in `tenant.ts` (CreateEmployeeInput,

@@ -1,10 +1,10 @@
-import { NavLink } from 'react-router-dom';
-import { X, UtensilsCrossed } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { X } from 'lucide-react';
 import type { Permission } from '@restaurant/shared';
-import { APP_NAME, NAV_SECTIONS, type NavSection } from '@/constants/routes';
+import { APP_NAME, APP_BASE_PATH, NAV_SECTIONS, type NavSection } from '@/constants/routes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { closeSidebar } from '@/store/slices/uiSlice';
-import { useRestaurantIcon } from '@/hooks/useRestaurantIcon';
+import { OrderRailMark } from '@/components/brand/OrderRailMark';
 
 const ENV_LABEL = import.meta.env.DEV ? 'Development' : 'Production';
 
@@ -31,8 +31,7 @@ export function Sidebar() {
   const sidebarOpen = useAppSelector((state) => state.ui.sidebarOpen);
   const currentUser = useAppSelector((state) => state.auth.user);
   const sections = visibleSections(currentUser?.permissions);
-  const restaurantIcon = useRestaurantIcon(currentUser?.restaurantId);
-  const restaurantName = currentUser?.restaurantName?.trim() || APP_NAME;
+  const restaurantName = currentUser?.restaurantName?.trim() || null;
 
   const handleNavigate = () => {
     dispatch(closeSidebar());
@@ -45,36 +44,36 @@ export function Sidebar() {
           type="button"
           aria-label="Close navigation"
           onClick={() => dispatch(closeSidebar())}
-          className="fixed inset-0 z-30 bg-slate-950/50 md:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-[2px] md:hidden"
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-slate-800/80 bg-slate-950 text-slate-200 transition-transform md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-slate-800/70 bg-slate-950 text-slate-200 transition-transform duration-200 md:static md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800/80 px-4">
-          <div className="flex min-w-0 items-center gap-3">
-            {restaurantIcon ? (
-              <span className="flex h-9 w-9 shrink-0 items-center overflow-hidden rounded-xl bg-white ring-1 ring-white/10">
-                <img
-                  src={restaurantIcon}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  aria-hidden="true"
-                />
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-4">
+          <Link
+            to={APP_BASE_PATH}
+            onClick={handleNavigate}
+            className="group flex min-w-0 items-center gap-3"
+            aria-label={`${APP_NAME} home`}
+          >
+            <OrderRailMark className="h-9 w-9" />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[15px] font-bold tracking-tight text-white">
+                {APP_NAME}
               </span>
-            ) : (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-lg shadow-brand-900/50 ring-1 ring-white/10">
-                <UtensilsCrossed className="h-4 w-4" />
-              </span>
-            )}
-            <div className="min-w-0 leading-tight">
-              <p className="truncate text-sm font-bold tracking-tight text-white" title={restaurantName}>
-                {restaurantName}
-              </p>
-            </div>
-          </div>
+              {restaurantName && (
+                <span
+                  className="mt-0.5 block truncate text-[11px] font-medium text-slate-400"
+                  title={restaurantName}
+                >
+                  {restaurantName}
+                </span>
+              )}
+            </span>
+          </Link>
           <button
             type="button"
             onClick={() => dispatch(closeSidebar())}
@@ -85,10 +84,10 @@ export function Sidebar() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-7 overflow-y-auto px-3 py-5">
+        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5" aria-label="Main navigation">
           {sections.map((section) => (
             <div key={section.title}>
-              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
                 {section.title}
               </p>
               <ul className="space-y-0.5">
@@ -99,24 +98,20 @@ export function Sidebar() {
                       end={item.end}
                       onClick={handleNavigate}
                       className={({ isActive }) =>
-                        `group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+                        `group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
                           isActive
-                            ? 'bg-white/[0.08] text-white'
-                            : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'
+                            ? 'bg-brand-600 text-white shadow-sm shadow-brand-950/50'
+                            : 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-100'
                         }`
                       }
                     >
                       {({ isActive }) => (
                         <>
-                          <span
-                            className={`absolute -left-3 h-5 w-[3px] rounded-r-full bg-brand-400 transition-opacity ${
-                              isActive ? 'opacity-100' : 'opacity-0'
-                            }`}
-                            aria-hidden="true"
-                          />
                           <item.icon
-                            className={`h-4 w-4 shrink-0 transition ${
-                              isActive ? 'text-brand-400' : 'text-slate-500 group-hover:text-slate-300'
+                            className={`h-4 w-4 shrink-0 transition-colors ${
+                              isActive
+                                ? 'text-white'
+                                : 'text-slate-500 group-hover:text-slate-300'
                             }`}
                           />
                           <span className="truncate">{item.label}</span>
@@ -130,16 +125,21 @@ export function Sidebar() {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-slate-800/80 px-4 py-3.5">
-          <p className="flex items-center gap-2 text-[11px] text-slate-500">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${import.meta.env.DEV ? 'bg-amber-400' : 'bg-emerald-400'}`}
-              aria-hidden="true"
-            />
-            <span>
-              Environment: <span className="font-semibold text-slate-300">{ENV_LABEL}</span>
-            </span>
-          </p>
+        <div className="shrink-0 border-t border-white/[0.06] p-3">
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Environment
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-xs font-medium text-slate-200">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  import.meta.env.DEV ? 'bg-amber-400' : 'bg-emerald-400'
+                }`}
+                aria-hidden="true"
+              />
+              {ENV_LABEL}
+            </p>
+          </div>
         </div>
       </aside>
     </>

@@ -33,8 +33,9 @@ function matchesSearch(currency: CurrencyInfo, query: string): boolean {
 /**
  * Searchable ISO 4217 currency picker.
  *
- * The editable value is always the three-letter code; country, currency name
- * and symbol are display/search metadata. Keyboard support: Arrow keys move
+ * The editable value is always the three-letter code. Options render only
+ * "CODE — Country"; currency name and symbol remain search-only metadata.
+ * Keyboard support: Arrow keys move
  * the highlighted option, Enter selects, Escape closes and returns focus.
  */
 export function CurrencySelect({
@@ -160,20 +161,9 @@ export function CurrencySelect({
         } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
       >
         {selected ? (
-          <>
-            <span className="text-lg leading-none" aria-hidden="true">
-              {selected.flag}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-slate-900">
-                {selected.code} — {selected.country}
-              </span>
-              <span className="block truncate text-xs text-slate-500">{selected.name}</span>
-            </span>
-            <span className="shrink-0 text-sm font-semibold text-slate-700" aria-hidden="true">
-              {selected.symbol}
-            </span>
-          </>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
+            {selected.code} — {selected.country}
+          </span>
         ) : (
           <span className="min-w-0 flex-1 truncate text-sm text-slate-400">{placeholder}</span>
         )}
@@ -243,27 +233,8 @@ export function CurrencySelect({
                         isActive ? 'bg-brand-50' : 'bg-white'
                       }`}
                     >
-                      <span className="w-6 shrink-0 text-center text-lg leading-none" aria-hidden="true">
-                        {currency.flag}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold text-slate-900">
-                            {currency.country}
-                          </span>
-                          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600">
-                            {currency.code}
-                          </span>
-                        </span>
-                        <span className="block truncate text-xs text-slate-500">{currency.name}</span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-sm font-semibold text-slate-700">
-                          {currency.symbol}
-                        </span>
-                        <span className="block text-[10px] uppercase tracking-wide text-slate-400">
-                          {currency.decimals} dec
-                        </span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
+                        {currency.code} — {currency.country}
                       </span>
                       <Check
                         className={`h-4 w-4 shrink-0 text-brand-600 ${

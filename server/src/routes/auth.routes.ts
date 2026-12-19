@@ -48,6 +48,13 @@ router.post('/logout', authController.logout);
 
 router.get('/me', authenticate(), authController.me);
 
+router.patch(
+  '/me',
+  authenticate(),
+  validate({ body: authSchemas.updateProfileSchema }),
+  authController.updateProfile,
+);
+
 router.post(
   '/change-password',
   authenticate(),

@@ -194,6 +194,53 @@ export async function getAuthUser(userId: string): Promise<AuthUser> {
   return toAuthUser(user);
 }
 
+export async function updateProfile(params: {
+  userId: string;
+  name?: string;
+  email?: string;
+  phone?: string | null;
+}): Promise<AuthUser> {
+  const existing = await prisma.user.findFirst({
+    where: { id: params.userId },
+    select: { id: true, email: true },
+  });
+  if (!existing) {
+    throw ApiError.unauthorized('Session is no longer valid');
+  }
+
+  if (params.email && params.email !== existing.email) {
+    const duplicate = await prisma.user.findUnique({
+      where: { email: params.email },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw ApiError.conflict('An account with this email already exists');
+    }
+  }
+
+  try {
+    const updated = await prisma.user.update({
+      where: { id: params.userId },
+      data: {
+        ...(params.name !== undefined ? { name: params.name } : {}),
+        ...(params.email !== undefined ? { email: params.email } : {}),
+        ...(params.phone !== undefined ? { phone: params.phone } : {}),
+      },
+      select: userAuthSelect,
+    });
+    return toAuthUser(updated);
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: string }).code === 'P2002'
+    ) {
+      throw ApiError.conflict('An account with this email already exists');
+    }
+    throw error;
+  }
+}
+
 export async function changePassword(params: {
   userId: string;
   currentPassword: string;

@@ -6,6 +6,7 @@ import type {
   ForgotPasswordInput,
   LoginInput,
   ResetPasswordInput,
+  UpdateProfileInput,
 } from '@restaurant/shared';
 import { apiSlice } from './apiSlice';
 import { disconnectSocket } from '@/services/socket';
@@ -46,6 +47,11 @@ export const authApi = apiSlice.injectEndpoints({
         dispatch(apiSlice.util.resetApiState());
       },
     }),
+    updateProfile: build.mutation<AuthUser, UpdateProfileInput>({
+      query: (body) => ({ url: '/v1/auth/me', method: 'PATCH', data: body }),
+      transformResponse: (response: ApiResponse<AuthSessionData>) => response.data!.user,
+      invalidatesTags: [{ type: 'Me' }],
+    }),
     changePassword: build.mutation<MessageData, ChangePasswordInput>({
       query: (body) => ({ url: '/v1/auth/change-password', method: 'POST', data: body }),
       transformResponse: (response: ApiResponse<never>) => ({
@@ -69,6 +75,7 @@ export const authApi = apiSlice.injectEndpoints({
 
 export const {
   useGetMeQuery,
+  useUpdateProfileMutation,
   useLoginMutation,
   useLogoutMutation,
   useChangePasswordMutation,
