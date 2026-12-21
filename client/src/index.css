@@ -95,21 +95,27 @@
     @apply rounded-xl px-6 py-3 text-base;
   }
 
+  /* Sage pill used above showcase blocks on the landing page. */
   .eyebrow {
-    @apply inline-flex items-center gap-2 rounded-full border border-ember-200/70 bg-ember-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-ember-700;
+    @apply inline-flex items-center gap-2 rounded-full bg-forest-200 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-forest-700;
   }
 
   /* Eyebrow for dark bands. */
   .eyebrow-dark {
-    @apply inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand-300;
+    @apply inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-clay-200;
+  }
+
+  /* Plain uppercase eyebrow (no pill) used for section headings. */
+  .eyebrow-plain {
+    @apply text-[11px] font-bold uppercase tracking-[0.2em] text-clay-600;
   }
 
   .section-title {
-    @apply font-display text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-ink-950 sm:text-4xl;
+    @apply font-display text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-forest-700 sm:text-4xl;
   }
 
   .section-lede {
-    @apply mt-4 text-base leading-relaxed text-ink-700/80 sm:text-lg;
+    @apply mt-4 text-base leading-relaxed text-forest-900/65 sm:text-lg;
   }
 }
 

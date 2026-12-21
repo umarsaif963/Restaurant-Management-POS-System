@@ -37,11 +37,50 @@ export default {
           'Arial',
           'sans-serif',
         ],
-        // Marketing display face. Loaded from Google Fonts in index.html with a
-        // serif fallback so headings stay readable if the CDN is unavailable.
-        display: ['Fraunces', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
+        // Marketing display face: the same geometric sans as the product UI,
+        // set heavier and tighter for landing-page headings.
+        display: [
+          'Inter',
+          'ui-sans-serif',
+          'system-ui',
+          '-apple-system',
+          'Segoe UI',
+          'Roboto',
+          'Helvetica Neue',
+          'Arial',
+          'sans-serif',
+        ],
       },
       colors: {
+        // Landing-page palette: warm paper, sage, deep forest and terracotta.
+        paper: '#f8f4eb',
+        cream: '#fffdf8',
+        sand: '#efe7d8',
+        forest: {
+          50: '#f2f7f3',
+          100: '#e3ede5',
+          200: '#cfe0d3',
+          300: '#abc8b5',
+          400: '#7fa690',
+          500: '#527f6b',
+          600: '#3a6553',
+          700: '#2e5646',
+          800: '#264639',
+          900: '#1f3a30',
+          950: '#162b24',
+        },
+        clay: {
+          50: '#fdf3ed',
+          100: '#fae3d5',
+          200: '#f4c8b0',
+          300: '#e9a380',
+          400: '#da7b52',
+          500: '#c65d2d',
+          600: '#b24e22',
+          700: '#933f1e',
+          800: '#76341b',
+          900: '#5f2c18',
+        },
         brand: {
           50: '#ecfdf5',
           100: '#d1fae5',

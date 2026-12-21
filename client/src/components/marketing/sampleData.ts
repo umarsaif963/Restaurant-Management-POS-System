@@ -20,18 +20,18 @@ export interface SampleDish {
 export const SAMPLE_CATEGORIES: SampleCategory[] = ['Starters', 'Mains', 'Desserts', 'Drinks'];
 
 export const SAMPLE_DISHES: SampleDish[] = [
-  { name: 'Burrata & Tomato', price: 12.5, category: 'Starters', note: 'Plate' },
-  { name: 'Garlic Bread', price: 6.0, category: 'Starters', note: 'Grill' },
-  { name: 'Calamari Fritti', price: 11.0, category: 'Starters', note: 'Fryer' },
-  { name: 'Bruschetta', price: 8.5, category: 'Starters', note: 'Cold' },
+  { name: 'Burrata & Tomato', price: 12.5, category: 'Starters', note: 'Starter' },
+  { name: 'Garlic Bread', price: 6.0, category: 'Starters', note: 'Side' },
+  { name: 'Calamari Fritti', price: 11.0, category: 'Starters', note: 'Starter' },
+  { name: 'Bruschetta', price: 9.5, category: 'Starters', note: 'Starter' },
   { name: 'Rigatoni Amatriciana', price: 17.0, category: 'Mains', note: 'Pasta' },
-  { name: 'Margherita Pizza', price: 14.0, category: 'Mains', note: 'Pizza oven' },
-  { name: 'Grilled Salmon', price: 23.5, category: 'Mains', note: 'Grill' },
-  { name: 'Chicken Milanese', price: 19.0, category: 'Mains', note: 'Fryer' },
-  { name: 'Tiramisu', price: 8.0, category: 'Desserts', note: 'Cold' },
-  { name: 'Panna Cotta', price: 7.5, category: 'Desserts', note: 'Cold' },
-  { name: 'Espresso', price: 3.0, category: 'Drinks', note: 'Bar' },
-  { name: 'House Red (glass)', price: 7.0, category: 'Drinks', note: 'Bar' },
+  { name: 'Margherita Pizza', price: 16.0, category: 'Mains', note: 'Pizza' },
+  { name: 'Grilled Salmon', price: 23.5, category: 'Mains', note: 'Main' },
+  { name: 'Chicken Milanese', price: 19.0, category: 'Mains', note: 'Main' },
+  { name: 'Tiramisu', price: 8.0, category: 'Desserts', note: 'Dessert' },
+  { name: 'Panna Cotta', price: 7.5, category: 'Desserts', note: 'Dessert' },
+  { name: 'Espresso', price: 3.0, category: 'Drinks', note: 'Drinks' },
+  { name: 'House Red (glass)', price: 7.0, category: 'Drinks', note: 'Drinks' },
 ];
 
 export interface SampleTicketLine {
@@ -95,8 +95,8 @@ export const SAMPLE_TICKET_TOTAL = SAMPLE_TICKETS[1].lines.reduce(
 
 export const SAMPLE_STATS = [
   { label: 'Net sales today', value: '$4,281.50', delta: '+12.4%' },
-  { label: 'Orders', value: '168', delta: '+9.1%' },
-  { label: 'Average ticket', value: '$25.48', delta: '+3.0%' },
+  { label: 'Orders', value: '168', delta: '+8.1%' },
+  { label: 'Average ticket', value: '$25.48', delta: '+3.9%' },
   { label: 'Table turn', value: '47 min', delta: '-4 min' },
 ];
 
@@ -119,7 +119,7 @@ export const SAMPLE_SALES_BARS = [
 export const SAMPLE_TOP_DISHES = [
   { name: 'Margherita Pizza', orders: 42, revenue: '$588.00' },
   { name: 'Rigatoni Amatriciana', orders: 31, revenue: '$527.00' },
-  { name: 'Grilled Salmon', orders: 24, revenue: '$564.00' },
+  { name: 'Grilled Salmon', orders: 26, revenue: '$564.00' },
   { name: 'Calamari Fritti', orders: 22, revenue: '$242.00' },
 ];
 

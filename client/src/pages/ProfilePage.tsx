@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  BadgeCheck,
   CalendarDays,
   ChevronRight,
   Clock3,
@@ -25,7 +24,7 @@ import { FormField } from '@/components/ui/FormField';
 import { Modal } from '@/components/ui/Modal';
 import { Spinner } from '@/components/ui/Spinner';
 import { APP_BASE_PATH } from '@/constants/routes';
-import { ROLE_BADGE, ROLE_LABELS, STATUS_BADGE, STATUS_LABELS } from '@/constants/user';
+import { ROLE_BADGE, ROLE_LABELS } from '@/constants/user';
 import { useToast } from '@/hooks/useToast';
 import { extractApiError } from '@/services/api';
 import {
@@ -378,9 +377,6 @@ function ProfileContent({ user }: { user: AuthUser }) {
             </InfoRow>
             <InfoRow icon={ShieldCheck} label="Role">
               <Badge variant={ROLE_BADGE[user.role]}>{ROLE_LABELS[user.role]}</Badge>
-            </InfoRow>
-            <InfoRow icon={BadgeCheck} label="Status">
-              <Badge variant={STATUS_BADGE[user.status]}>{STATUS_LABELS[user.status]}</Badge>
             </InfoRow>
             <InfoRow icon={Clock3} label="Last Login">
               <span className="tabular-nums">

@@ -8,7 +8,7 @@ import { SiteFooter } from './SiteFooter';
  */
 export function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-bone-50 text-ink-800">
+    <div className="flex min-h-screen flex-col bg-paper text-forest-900">
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <SiteFooter />
