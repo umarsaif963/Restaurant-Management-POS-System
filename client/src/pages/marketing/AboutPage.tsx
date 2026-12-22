@@ -65,10 +65,7 @@ export function AboutPage() {
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
             <Reveal>
-              <span className="eyebrow">
-                <Sparkles className="h-3.5 w-3.5" />
-                About us
-              </span>
+              
               <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.06] tracking-[-0.025em] text-ink-950 sm:text-5xl lg:text-[3.25rem]">
                 We build tools for people who work nights.
               </h1>

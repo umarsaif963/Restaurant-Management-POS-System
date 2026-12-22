@@ -57,10 +57,7 @@ export function PricingPage() {
         />
         <div className="relative mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:py-24">
           <Reveal>
-            <span className="eyebrow">
-              <Sparkles className="h-3.5 w-3.5" />
-              Pricing
-            </span>
+            
             <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.06] tracking-[-0.025em] text-ink-950 sm:text-5xl">
               Simple pricing, per restaurant.
             </h1>

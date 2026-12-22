@@ -25,27 +25,7 @@ export function ContactPage() {
       {/* ---------------------------------------------------------------- */}
       {/* Hero                                                              */}
       {/* ---------------------------------------------------------------- */}
-      <section className="relative overflow-hidden border-b border-slate-200/70">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--tw-gradient-stops))] from-clay-100/60 via-bone-50 to-bone-50"
-        />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <Reveal className="max-w-2xl">
-            <span className="eyebrow">
-              <MessageSquare className="h-3.5 w-3.5" />
-              Contact
-            </span>
-            <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.06] tracking-[-0.025em] text-ink-950 sm:text-5xl">
-              Talk to us.
-            </h1>
-            <p className="mt-5 text-lg leading-relaxed text-ink-700/80">
-              Questions about a rollout, an enterprise setup or a migration? Tell us below - we
-              read and answer every message ourselves.
-            </p>
-          </Reveal>
-        </div>
-      </section>
+      
 
       {/* ---------------------------------------------------------------- */}
       {/* Channels + form                                                   */}
