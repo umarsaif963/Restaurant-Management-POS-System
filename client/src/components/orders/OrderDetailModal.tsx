@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ClipboardList,
   Clock,
-  History,
   Plus,
   RotateCcw,
   Search,
@@ -24,7 +23,6 @@ import { ItemPickModal, type PickedLine } from '@/components/orders/ItemPickModa
 import {
   useAddOrderItemsMutation,
   useGetOrderQuery,
-  useGetOrderInventoryMovementsQuery,
   useRemoveOrderItemMutation,
   useUpdateOrderStatusMutation,
 } from '@/store/api/orderApi';
@@ -35,7 +33,6 @@ import { useToast } from '@/hooks/useToast';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useCurrency } from '@/hooks/useCurrency';
 import { extractApiError } from '@/services/api';
-import { INVENTORY_TRANSACTION_TYPE_BADGE, INVENTORY_TRANSACTION_TYPE_LABELS } from '@/constants/inventory';
 import { PAYMENT_METHOD_ORDER, PAYMENT_METHOD_LABELS, PAYMENT_METHOD_BADGE } from '@/constants/payment';
 import {
   ORDER_STATUS_LABELS,
@@ -206,7 +203,6 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
   const { data: payments, isFetching: paymentsFetching } = useListOrderPaymentsQuery(orderId ?? '', {
     skip: !orderId,
   });
-  const { data: movements } = useGetOrderInventoryMovementsQuery(orderId ?? '', { skip: !orderId });
 
   const [recordPayment] = useRecordPaymentMutation();
   const [refundPayment] = useRefundPaymentMutation();
@@ -380,15 +376,22 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
   if (!orderId) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-paper"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Order detail"
-    >
-      <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-        {/* ---- Page header ---- */}
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+      <div
+        className="absolute inset-0 animate-fade-in bg-slate-900/50 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[1100px] animate-scale-in flex-col overflow-hidden rounded-2xl bg-paper shadow-pop sm:max-h-[calc(100dvh-2rem)]"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Order detail"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+            {/* ---- Dialog header (stays visible while the body scrolls) ---- */}
+            <header className="sticky top-0 z-10 -mx-4 -mt-5 flex flex-col gap-4 bg-paper px-4 pt-5 sm:-mx-6 sm:-mt-6 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:pt-6 lg:-mx-8 lg:px-8">
           <div className="flex min-w-0 items-start gap-3.5">
             <button
               type="button"
@@ -772,41 +775,6 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                     </div>
                   </section>
                 )}
-
-                {/* Stock movements (only shown when movements exist) */}
-                {movements && movements.items.length > 0 && (
-                  <section className="rounded-2xl border border-forest-900/[0.08] bg-white p-5 shadow-card sm:p-6">
-                    <h2 className="flex items-center gap-2 text-sm font-bold text-forest-950">
-                      <History className="h-4 w-4 text-slate-400" />
-                      Stock movements
-                    </h2>
-                    <ul className="mt-3 space-y-2">
-                      {movements.items.map((movement) => (
-                        <li
-                          key={movement.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-forest-900/[0.07] bg-paper/60 px-3 py-2"
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <Badge variant={INVENTORY_TRANSACTION_TYPE_BADGE[movement.type]}>
-                              {INVENTORY_TRANSACTION_TYPE_LABELS[movement.type]}
-                            </Badge>
-                            <span className="truncate text-sm font-medium text-forest-900">
-                              {movement.itemName}
-                            </span>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-sm font-semibold tabular-nums text-forest-900">
-                              {movement.quantity}
-                            </p>
-                            <p className="text-xs text-slate-400">
-                              {movement.userName ?? 'System'} · {new Date(movement.createdAt).toLocaleString()}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
               </div>
 
               {/* ---- Right column: dark payment panel ---- */}
@@ -1041,6 +1009,8 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
               </aside>
             </div>
           )}
+        </div>
+          </div>
         </div>
       </div>
 
