@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, HelpCircle, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, Check, HelpCircle, ShieldCheck, Users } from 'lucide-react';
 import { useListPlansQuery } from '@/store/api/publicApi';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SectionHeading } from '@/components/marketing/SectionHeading';

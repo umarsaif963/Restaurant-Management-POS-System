@@ -12,6 +12,7 @@ import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/useToast';
 import { extractApiError } from '@/services/api';
 import { useRealtimeStatus } from '@/hooks/useRealtimeStatus';
+import { usePendingIds } from '@/hooks/usePendingIds';
 import {
   KITCHEN_NEXT,
   KITCHEN_OPERATOR_ROLES,
@@ -135,7 +136,7 @@ function TicketTile({
               }`}
               onClick={() => onAdvance(ticket.id, next)}
             >
-              {KITCHEN_STATUS_LABELS[next]}
+              {advancing ? 'Updating…' : KITCHEN_STATUS_LABELS[next]}
             </button>
           ))}
         {KITCHEN_NEXT[ticket.status].length === 0 && (
@@ -170,7 +171,8 @@ export function KdsPage() {
     refetch,
   } = useListKitchenOrdersQuery({ page: 1, limit: BOARD_PAGE_SIZE }, { pollingInterval: POLL_FALLBACK_MS });
 
-  const [advance, { isLoading: advancing }] = useUpdateKitchenOrderStatusMutation();
+  const [advance] = useUpdateKitchenOrderStatusMutation();
+  const { pending, start, stop } = usePendingIds();
 
   const { byColumn, muted } = useMemo(() => {
     const grouped: Record<string, KitchenOrderProfile[]> = {};
@@ -192,6 +194,10 @@ export function KdsPage() {
   }, [data]);
 
   async function handleAdvance(id: string, next: KitchenOrderStatus) {
+    // One loading state per ticket: an update on ticket A never disables the
+    // buttons of tickets B, C, D or E. The same guard blocks double clicks
+    // on ticket A until its request finishes.
+    if (!start(id)) return;
     try {
       const ticket = await advance({ id, status: next }).unwrap();
       toast.success(
@@ -199,7 +205,9 @@ export function KdsPage() {
         `Ticket #${ticket.ticketNumber} of ${ticket.orderNumber} is now ${KITCHEN_STATUS_LABELS[next].toLowerCase()}.`,
       );
     } catch (error) {
-      toast.error('Could not update ticket', error instanceof Error ? error.message : 'The transition was rejected.');
+      toast.error('Could not update ticket', extractApiError(error).message);
+    } finally {
+      stop(id);
     }
   }
 
@@ -290,7 +298,7 @@ export function KdsPage() {
                     ticket={ticket}
                     now={now}
                     canOperate={canOperate}
-                    advancing={advancing}
+                    advancing={pending.has(ticket.id)}
                     onAdvance={handleAdvance}
                   />
                 ))}

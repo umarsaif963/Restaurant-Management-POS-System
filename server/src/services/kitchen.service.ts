@@ -165,7 +165,51 @@ export async function updateKitchenOrderStatus(
     });
   }, TRANSACTION_OPTIONS);
 
-  realtime.kitchenUpdated({ kitchenOrderId: id, orderId: kitchen.orderId });
+  realtime.kitchenUpdated({
+    kitchenOrderId: id,
+    orderId: kitchen.orderId,
+    kitchenStatus: status,
+    orderNumber: updated.order.orderNumber,
+  });
+
+  // Only transitions that need front-of-house action create a notification.
+  // Cashiers, managers and owners hold PAYMENTS_CREATE; kitchen staff do not
+  // receive their own update back.
+  if (status === 'READY' || status === 'SERVED' || status === 'CANCELLED') {
+    const kind =
+      status === 'READY'
+        ? 'KITCHEN_READY'
+        : status === 'SERVED'
+          ? 'KITCHEN_SERVED'
+          : 'KITCHEN_CANCELLED';
+    const title =
+      status === 'READY'
+        ? `Order ${updated.order.orderNumber} is ready`
+        : status === 'SERVED'
+          ? `Order ${updated.order.orderNumber} was served`
+          : `Kitchen cancelled ${updated.order.orderNumber}`;
+    const message =
+      status === 'READY'
+        ? `Ticket #${updated.ticketNumber} is ready to serve.`
+        : status === 'SERVED'
+          ? `Ticket #${updated.ticketNumber} is served — payment or completion may be next.`
+          : `Ticket #${updated.ticketNumber} was cancelled by the kitchen.`;
+    realtime.notify({
+      payload: {
+        kind,
+        title,
+        message,
+        orderId: kitchen.orderId,
+        orderNumber: updated.order.orderNumber,
+        kitchenOrderId: id,
+        kitchenStatus: status,
+        actionLabel: 'Open order',
+        actionPath: `/app/orders?order=${kitchen.orderId}`,
+      },
+      permissions: ['PAYMENTS_CREATE'],
+      excludeUserId: userId,
+    });
+  }
 
   return toKitchen(updated);
 }

@@ -6,7 +6,6 @@ import {
   Gauge,
   Handshake,
   ShieldCheck,
-  Sparkles,
   UtensilsCrossed,
 } from 'lucide-react';
 import { Reveal } from '@/components/marketing/Reveal';

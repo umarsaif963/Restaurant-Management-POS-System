@@ -1,15 +1,24 @@
+import type { Permission, UserRole } from '@prisma/client';
 import type { Server } from 'socket.io';
 import { COOKIE_NAMES } from '../config/auth.js';
 import { prisma } from '../config/prisma.js';
 import { logger } from '../utils/logger.js';
 import { verifyAccessToken } from '../utils/jwt.js';
-import { bridgeToSocket, restaurantRoom } from './realtime.js';
+import { resolveUserPermissions } from '../services/permission.service.js';
+import {
+  bridgeToSocket,
+  permissionRoom,
+  restaurantRoom,
+  roleRoom,
+  userRoom,
+} from './realtime.js';
 
 export interface SocketAuth {
   userId: string;
-  role: string;
+  role: UserRole;
   sessionId: string;
   restaurantId: string | null;
+  permissions: Permission[];
 }
 
 function parseCookies(header: string | undefined): Record<string, string> {
@@ -35,8 +44,8 @@ function parseCookies(header: string | undefined): Record<string, string> {
  * Authenticates every socket handshake using the same access token as the
  * HTTP API: either the `access_token` cookie (browser, same-origin via the
  * Vite proxy) or a token passed in the handshake `auth` payload (API/CLI
- * clients). Rejects handshakes whose JWT, session revocation or account
- * status are invalid.
+ * clients). Rejects handshakes whose JWT, session revocation, account status
+ * or restaurant status are invalid.
  */
 export function initSocket(io: Server): Server {
   io.use(async (socket, next) => {
@@ -60,7 +69,17 @@ export function initSocket(io: Server): Server {
         },
         select: {
           id: true,
-          user: { select: { id: true, role: true, restaurantId: true } },
+          user: {
+            select: {
+              id: true,
+              role: true,
+              restaurantId: true,
+              extraPermissions: true,
+              restrictedPermissions: true,
+              customRole: { select: { permissions: true } },
+              restaurant: { select: { status: true } },
+            },
+          },
         },
       });
 
@@ -68,11 +87,25 @@ export function initSocket(io: Server): Server {
         throw new Error('Session is no longer valid');
       }
 
+      const user = session.user;
+      if (user.restaurant && user.restaurant.status === 'SUSPENDED') {
+        throw new Error('Restaurant is suspended');
+      }
+
+      const permissions = resolveUserPermissions({
+        role: user.role,
+        extraPermissions: user.extraPermissions,
+        restrictedPermissions: user.restrictedPermissions,
+        customRole: user.customRole ? { permissions: user.customRole.permissions } : null,
+        customRolePermissions: user.customRole?.permissions ?? null,
+      });
+
       socket.data.auth = {
-        userId: session.user.id,
-        role: session.user.role,
+        userId: user.id,
+        role: user.role,
         sessionId: session.id,
-        restaurantId: session.user.restaurantId,
+        restaurantId: user.restaurantId,
+        permissions,
       } satisfies SocketAuth;
       next();
     } catch (error) {
@@ -86,12 +119,22 @@ export function initSocket(io: Server): Server {
     const auth = socket.data.auth as SocketAuth | undefined;
     logger.info(`Socket connected: ${socket.id} (user ${auth?.userId ?? 'n/a'})`);
 
-    // Every client only listens to its own restaurant's room, so events of one
-    // venue never reach the screens of another venue. Socket.IO creates a new
-    // connection on reconnect, so the room is rejoined automatically.
+    // Every client listens only to rooms of its own restaurant, so events of
+    // one venue never reach the screens of another venue. Notification rooms
+    // are split by permission, so only the relevant staff receive a toast.
+    // Socket.IO creates a new connection on reconnect, so rooms rejoin
+    // automatically.
     if (auth?.restaurantId) {
       try {
-        await socket.join(restaurantRoom(auth.restaurantId));
+        const rooms = [
+          restaurantRoom(auth.restaurantId),
+          roleRoom(auth.restaurantId, auth.role),
+          ...auth.permissions.map((permission) =>
+            permissionRoom(auth.restaurantId as string, permission),
+          ),
+          userRoom(auth.userId),
+        ];
+        await socket.join(rooms);
       } catch (error) {
         logger.warn(`Socket room join failed: ${socket.id} (${String(error)})`);
       }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Clock, MessageSquare, Send } from 'lucide-react';
+import { Check, Clock, Send } from 'lucide-react';
 import { useSubmitContactMessageMutation } from '@/store/api/publicApi';
 import { extractApiError } from '@/services/api';
 import { Spinner } from '@/components/ui/Spinner';

@@ -14,6 +14,8 @@ import {
 } from '@/store/api/kitchenApi';
 import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/useToast';
+import { usePendingIds } from '@/hooks/usePendingIds';
+import { extractApiError } from '@/services/api';
 import {
   KITCHEN_NEXT,
   KITCHEN_OPERATOR_ROLES,
@@ -51,9 +53,11 @@ export function KitchenOrdersPage() {
     status: status || undefined,
   });
 
-  const [advance, { isLoading: advancing }] = useUpdateKitchenOrderStatusMutation();
+  const [advance] = useUpdateKitchenOrderStatusMutation();
+  const { pending, start, stop } = usePendingIds();
 
   async function handleAdvance(id: string, next: KitchenOrderStatus) {
+    if (!start(id)) return;
     try {
       const ticket = await advance({ id, status: next }).unwrap();
       toast.success(
@@ -61,7 +65,9 @@ export function KitchenOrdersPage() {
         `Ticket #${ticket.ticketNumber} of ${ticket.orderNumber} is now ${KITCHEN_STATUS_LABELS[next].toLowerCase()}.`,
       );
     } catch (error) {
-      toast.error('Could not update ticket', error instanceof Error ? error.message : 'The transition was rejected.');
+      toast.error('Could not update ticket', extractApiError(error).message);
+    } finally {
+      stop(id);
     }
   }
 
@@ -202,11 +208,11 @@ export function KitchenOrdersPage() {
                         <button
                           key={next}
                           type="button"
-                          disabled={advancing}
+                          disabled={pending.has(ticket.id)}
                           className={next === 'CANCELLED' ? 'btn-danger px-3 py-1.5 text-xs' : 'btn-primary px-3 py-1.5 text-xs'}
                           onClick={() => handleAdvance(ticket.id, next)}
                         >
-                          {KITCHEN_STATUS_LABELS[next]}
+                          {pending.has(ticket.id) ? 'Updating…' : KITCHEN_STATUS_LABELS[next]}
                         </button>
                       ))}
                     {KITCHEN_NEXT[ticket.status].length === 0 && (

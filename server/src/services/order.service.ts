@@ -110,6 +110,22 @@ function toOrder(order: OrderWithRelations): OrderProfile {
   };
 }
 
+function orderTypeText(type: Order['orderType']): string {
+  if (type === 'DINE_IN') return 'Dine-in';
+  if (type === 'TAKEAWAY') return 'Takeaway';
+  return 'Delivery';
+}
+
+function seatText(order: {
+  table?: { tableNumber: number } | null;
+  customer?: { name: string } | null;
+}): string {
+  if (order.table) {
+    return `Table ${String(order.table.tableNumber).padStart(2, '0')}`;
+  }
+  return order.customer?.name ?? 'Walk-in';
+}
+
 async function requireOrder(id: string): Promise<OrderWithRelations> {
   const order = await prisma.order.findUnique({ where: { id }, include: orderInclude() });
   if (!order) {
@@ -348,10 +364,33 @@ export async function createOrder(
         }
         return created;
       }, TRANSACTION_OPTIONS);
-      realtime.orderUpdated({ orderId: order.id });
+      realtime.orderUpdated({
+        orderId: order.id,
+        change: 'created',
+        orderNumber: order.orderNumber,
+        status: order.status,
+        tableId: order.tableId,
+        orderType: order.orderType,
+        paymentStatus: order.paymentStatus,
+      });
       if (order.tableId) {
         realtime.tableUpdated({ tableId: order.tableId });
       }
+      // Cashiers, managers and owners act on new orders. Other roles stay
+      // quiet; waiters and kitchen staff have no action for a pending order.
+      realtime.notify({
+        payload: {
+          kind: 'ORDER_CREATED',
+          title: `New order ${order.orderNumber}`,
+          message: `${orderTypeText(order.orderType)} · ${seatText(order)}`,
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          actionLabel: 'Open order',
+          actionPath: `/app/orders?order=${order.id}`,
+        },
+        permissions: ['PAYMENTS_CREATE'],
+        excludeUserId: userId,
+      });
       return toOrder(order);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -423,7 +462,15 @@ export async function updateOrder(id: string, input: UpdateOrderInput): Promise<
     },
     include: orderInclude(),
   });
-  realtime.orderUpdated({ orderId: id });
+  realtime.orderUpdated({
+    orderId: id,
+    change: 'updated',
+    orderNumber: order.orderNumber,
+    status: order.status,
+    tableId: order.tableId,
+    orderType: order.orderType,
+    paymentStatus: order.paymentStatus,
+  });
   return toOrder(order);
 }
 
@@ -554,9 +601,16 @@ export async function addItems(
       });
     }
   }, TRANSACTION_OPTIONS);
-  realtime.orderUpdated({ orderId: id });
+  realtime.orderUpdated({
+    orderId: id,
+    change: 'updated',
+    orderNumber: order.orderNumber,
+    status: effectiveStatus,
+    tableId: order.tableId,
+    orderType: order.orderType,
+  });
   if (effectiveStatus === 'CONFIRMED' && kitchenTicketId) {
-    realtime.kitchenUpdated({ kitchenOrderId: kitchenTicketId, orderId: id });
+    realtime.kitchenUpdated({ kitchenOrderId: kitchenTicketId, orderId: id, orderNumber: order.orderNumber });
   }
   if (stockTouched) {
     realtime.inventoryUpdated({ orderId: id });
@@ -597,9 +651,16 @@ export async function removeItem(
       });
     }
   }, TRANSACTION_OPTIONS);
-  realtime.orderUpdated({ orderId });
+  realtime.orderUpdated({
+    orderId,
+    change: 'updated',
+    orderNumber: order.orderNumber,
+    status: effectiveStatus,
+    tableId: order.tableId,
+    orderType: order.orderType,
+  });
   if (effectiveStatus === 'CONFIRMED') {
-    realtime.kitchenUpdated({ orderId });
+    realtime.kitchenUpdated({ orderId, orderNumber: order.orderNumber });
   }
   if (stockTouched) {
     realtime.inventoryUpdated({ orderId });
@@ -629,6 +690,7 @@ export async function updateStatus(
   }
 
   let ticketCreated = false;
+  let ticketCreatedId: string | undefined;
   let stockTouched = false;
   const updated = await prisma.$transaction(async (tx) => {
     const now = new Date();
@@ -646,7 +708,7 @@ export async function updateStatus(
     if (input.status === 'CONFIRMED') {
       const existingTickets = await tx.kitchenOrder.count({ where: { orderId: id } });
       if (existingTickets === 0) {
-        await tx.kitchenOrder.create({
+        const ticket = await tx.kitchenOrder.create({
           data: {
             restaurantId: requireTenantId(),
             orderId: id,
@@ -665,6 +727,7 @@ export async function updateStatus(
           },
         });
         ticketCreated = true;
+        ticketCreatedId = ticket.id;
       }
     }
 
@@ -742,9 +805,33 @@ export async function updateStatus(
   }, TRANSACTION_OPTIONS);
 
   if (input.status === 'CONFIRMED' && ticketCreated) {
-    realtime.kitchenCreated({ orderId: id });
+    realtime.kitchenCreated({ orderId: id, kitchenOrderId: ticketCreatedId, orderNumber: updated.orderNumber });
+    // The kitchen staff and KDS operators act on this ticket. Front-of-house
+    // does not need a second toast for a confirmation it just performed.
+    realtime.notify({
+      payload: {
+        kind: 'KITCHEN_TICKET_CREATED',
+        title: `New kitchen ticket · ${updated.orderNumber}`,
+        message: `${orderTypeText(updated.orderType)} · ${seatText(updated)}`,
+        orderId: id,
+        orderNumber: updated.orderNumber,
+        kitchenOrderId: ticketCreatedId,
+        actionLabel: 'Open KDS',
+        actionPath: '/app/kds',
+      },
+      permissions: ['KITCHEN_READ'],
+      excludeUserId: userId,
+    });
   }
-  realtime.orderUpdated({ orderId: id });
+  realtime.orderUpdated({
+    orderId: id,
+    change: 'status',
+    orderNumber: updated.orderNumber,
+    status: updated.status,
+    tableId: updated.tableId,
+    orderType: updated.orderType,
+    paymentStatus: updated.paymentStatus,
+  });
   if (stockTouched) {
     realtime.inventoryUpdated({ orderId: id });
   }

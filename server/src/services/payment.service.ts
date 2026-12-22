@@ -121,7 +121,7 @@ export async function recordPayment(
   }, TRANSACTION_OPTIONS);
 
   const order = await refreshPaymentStatus(orderId, grandTotalCents);
-  realtime.orderUpdated({ orderId });
+  realtime.orderUpdated({ orderId, change: 'payment', paymentStatus: order.paymentStatus });
 
   return {
     payment: toPayment(payment),
@@ -216,7 +216,7 @@ export async function refundPayment(
   }, TRANSACTION_OPTIONS);
 
   const refreshed = await refreshPaymentStatus(orderId, toCents(order.grandTotal.toString()));
-  realtime.orderUpdated({ orderId });
+  realtime.orderUpdated({ orderId, change: 'payment', paymentStatus: refreshed.paymentStatus });
 
   return {
     refund: toPayment(refund),

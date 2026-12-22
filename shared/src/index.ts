@@ -736,8 +736,10 @@ export interface PaymentRefundResult {
 /**
  * Server -> client Socket.IO channels. Services publish domain events on an
  * in-process bus and the socket layer forwards them to every connected
- * client; the client invalidates the matching RTK Query tags so subscribed
- * views (orders, kitchen display, tables, customers) refetch instantly.
+ * client of the same restaurant; the client invalidates the matching RTK
+ * Query tags so subscribed views (orders, kitchen display, tables, customers)
+ * refetch instantly. Every event carries a unique `eventId` so a client can
+ * ignore an event it already processed.
  */
 export const SOCKET_EVENTS = {
   orderUpdated: 'order:updated',
@@ -746,29 +748,45 @@ export const SOCKET_EVENTS = {
   tableUpdated: 'table:updated',
   customerUpdated: 'customer:updated',
   inventoryUpdated: 'inventory:updated',
+  notification: 'notification:new',
 } as const;
 
 export type SocketEventName = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];
 
 export interface OrderUpdatedPayload {
   orderId: string;
+  eventId?: string;
+  change?: 'created' | 'updated' | 'status' | 'payment';
+  orderNumber?: string;
+  status?: OrderStatus;
+  tableId?: string | null;
+  orderType?: OrderType;
+  paymentStatus?: PaymentStatus;
 }
 
 export interface KitchenCreatedPayload {
   orderId: string;
+  eventId?: string;
+  kitchenOrderId?: string;
+  orderNumber?: string;
 }
 
 export interface KitchenUpdatedPayload {
   kitchenOrderId?: string;
   orderId: string;
+  eventId?: string;
+  kitchenStatus?: KitchenOrderStatus;
+  orderNumber?: string;
 }
 
 export interface TableUpdatedPayload {
   tableId?: string;
+  eventId?: string;
 }
 
 export interface CustomerUpdatedPayload {
   customerId?: string;
+  eventId?: string;
 }
 
 /**
@@ -778,6 +796,31 @@ export interface CustomerUpdatedPayload {
  */
 export interface InventoryUpdatedPayload {
   orderId?: string;
+  eventId?: string;
+}
+
+/** Targeted, role-aware notification delivered only to relevant staff. */
+export const NOTIFICATION_KINDS = [
+  'ORDER_CREATED',
+  'KITCHEN_TICKET_CREATED',
+  'KITCHEN_READY',
+  'KITCHEN_SERVED',
+  'KITCHEN_CANCELLED',
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+export interface NotificationPayload {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  message?: string;
+  orderId: string;
+  orderNumber?: string;
+  kitchenOrderId?: string;
+  kitchenStatus?: KitchenOrderStatus;
+  actionLabel: string;
+  actionPath: string;
+  createdAt: string;
 }
 
 // ---------------------------------------------------------------------------

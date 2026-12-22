@@ -5,6 +5,7 @@ import type {
   ListKitchenOrdersQuery,
   Paginated,
 } from '@restaurant/shared';
+import { isRealtimeConnected } from '@/services/socket';
 import { apiSlice } from './apiSlice';
 
 /**
@@ -33,10 +34,16 @@ export const kitchenApi = apiSlice.injectEndpoints({
     >({
       query: ({ id, status }) => ({ url: `/v1/kitchen-orders/${id}/status`, method: 'POST', data: { status } }),
       transformResponse: (response: ApiResponse<{ ticket: KitchenOrderProfile }>) => response.data!.ticket,
-      invalidatesTags: (_result, _error, arg) => [
-        { type: 'KitchenOrders', id: arg.id },
-        { type: 'KitchenOrders', id: 'LIST' },
-      ],
+      // The server emits `kitchen:updated` after the commit. When the socket
+      // is connected, that event refreshes every open board once instead of
+      // the mutation and the event each triggering a full refetch.
+      invalidatesTags: (_result, _error, arg) =>
+        isRealtimeConnected()
+          ? []
+          : [
+              { type: 'KitchenOrders', id: arg.id },
+              { type: 'KitchenOrders', id: 'LIST' },
+            ],
     }),
   }),
 });

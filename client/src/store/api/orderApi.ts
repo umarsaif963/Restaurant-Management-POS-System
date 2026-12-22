@@ -10,6 +10,7 @@ import type {
   UpdateOrderInput,
   UpdateOrderStatusInput,
 } from '@restaurant/shared';
+import { isRealtimeConnected } from '@/services/socket';
 import { apiSlice } from './apiSlice';
 
 /**
@@ -45,42 +46,57 @@ export const orderApi = apiSlice.injectEndpoints({
     createOrder: build.mutation<OrderProfile, CreateOrderInput>({
       query: (body) => ({ url: '/v1/orders', method: 'POST', data: body }),
       transformResponse: (response: ApiResponse<{ order: OrderProfile }>) => response.data!.order,
-      invalidatesTags: ['Orders', 'Tables', 'Customers'],
+      // When the socket is connected, the server event refreshes every open
+      // view. Skipping the mutation invalidation avoids a second full refetch
+      // on slow cloud connections. Offline, the tags still refresh the views.
+      invalidatesTags: () => (isRealtimeConnected() ? [] : ['Orders', 'Tables', 'Customers']),
     }),
     updateOrder: build.mutation<OrderProfile, { id: string; data: UpdateOrderInput }>({
       query: ({ id, data }) => ({ url: `/v1/orders/${id}`, method: 'PATCH', data }),
       transformResponse: (response: ApiResponse<{ order: OrderProfile }>) => response.data!.order,
-      invalidatesTags: (_result, _error, arg) => [
-        { type: 'Orders', id: arg.id },
-        { type: 'Orders', id: 'LIST' },
-      ],
+      invalidatesTags: (_result, _error, arg) =>
+        isRealtimeConnected()
+          ? []
+          : [
+              { type: 'Orders', id: arg.id },
+              { type: 'Orders', id: 'LIST' },
+            ],
     }),
     addOrderItems: build.mutation<OrderProfile, { id: string; data: AddOrderItemsInput }>({
       query: ({ id, data }) => ({ url: `/v1/orders/${id}/items`, method: 'POST', data }),
       transformResponse: (response: ApiResponse<{ order: OrderProfile }>) => response.data!.order,
-      invalidatesTags: (_result, _error, arg) => [
-        { type: 'Orders', id: arg.id },
-        { type: 'Orders', id: 'LIST' },
-      ],
+      invalidatesTags: (_result, _error, arg) =>
+        isRealtimeConnected()
+          ? []
+          : [
+              { type: 'Orders', id: arg.id },
+              { type: 'Orders', id: 'LIST' },
+            ],
     }),
     removeOrderItem: build.mutation<OrderProfile, { id: string; itemId: string }>({
       query: ({ id, itemId }) => ({ url: `/v1/orders/${id}/items/${itemId}`, method: 'DELETE' }),
       transformResponse: (response: ApiResponse<{ order: OrderProfile }>) => response.data!.order,
-      invalidatesTags: (_result, _error, arg) => [
-        { type: 'Orders', id: arg.id },
-        { type: 'Orders', id: 'LIST' },
-      ],
+      invalidatesTags: (_result, _error, arg) =>
+        isRealtimeConnected()
+          ? []
+          : [
+              { type: 'Orders', id: arg.id },
+              { type: 'Orders', id: 'LIST' },
+            ],
     }),
     updateOrderStatus: build.mutation<OrderProfile, { id: string; data: UpdateOrderStatusInput }>({
       query: ({ id, data }) => ({ url: `/v1/orders/${id}/status`, method: 'POST', data }),
       transformResponse: (response: ApiResponse<{ order: OrderProfile }>) => response.data!.order,
-      invalidatesTags: (_result, _error, arg) => [
-        { type: 'Orders', id: arg.id },
-        { type: 'Orders', id: 'LIST' },
-        ...(arg.data.status === 'COMPLETED' || arg.data.status === 'CANCELLED'
-          ? (['Tables', 'Customers'] as const)
-          : []),
-      ],
+      invalidatesTags: (_result, _error, arg) =>
+        isRealtimeConnected()
+          ? []
+          : [
+              { type: 'Orders', id: arg.id },
+              { type: 'Orders', id: 'LIST' },
+              ...(arg.data.status === 'COMPLETED' || arg.data.status === 'CANCELLED'
+                ? (['Tables', 'Customers'] as const)
+                : []),
+            ],
     }),
   }),
 });

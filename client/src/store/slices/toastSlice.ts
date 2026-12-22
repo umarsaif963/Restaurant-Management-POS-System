@@ -2,11 +2,20 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 export type ToastType = 'success' | 'error' | 'info';
 
+export interface ToastAction {
+  label: string;
+  /** In-app path to open when the action is clicked. */
+  to: string;
+}
+
 export interface Toast {
   id: string;
   type: ToastType;
   title: string;
   message?: string;
+  action?: ToastAction;
+  /** How long the toast stays visible. Defaults to 5 seconds. */
+  durationMs?: number;
 }
 
 export interface ToastState {

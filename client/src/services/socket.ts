@@ -4,6 +4,31 @@ import { refreshAccessToken } from '@/services/api';
 
 let socket: Socket | null = null;
 let detachLifecycle: (() => void) | null = null;
+// True only after the server emitted `server:info`, i.e. after it joined the
+// restaurant and permission rooms. Before that, events can still be missed.
+let realtimeReady = false;
+
+/**
+ * Resolves the Socket.IO endpoint. In development this is empty so the Vite
+ * proxy handles `/socket.io`. On a cloud deployment the API often lives on a
+ * different origin (for example the backend host) and the frontend host has
+ * no socket proxy, so derive the socket origin from the API base URL unless
+ * `VITE_SOCKET_URL` is set explicitly.
+ */
+function resolveSocketUrl(): string | undefined {
+  if (env.VITE_SOCKET_URL) {
+    return env.VITE_SOCKET_URL;
+  }
+  if (/^https?:\/\//i.test(env.VITE_API_BASE_URL)) {
+    return new URL(env.VITE_API_BASE_URL).origin;
+  }
+  return undefined;
+}
+
+/** True when the shared socket is connected AND joined its server rooms. */
+export function isRealtimeConnected(): boolean {
+  return Boolean(socket?.connected) && realtimeReady;
+}
 
 /** Errors that mean the handshake token was rejected, not a network problem. */
 function isAuthError(error: Error): boolean {
@@ -81,7 +106,7 @@ export function connectSocket(): Socket {
   if (socket) {
     return socket;
   }
-  const url = env.VITE_SOCKET_URL || undefined;
+  const url = resolveSocketUrl();
   socket = io(url, {
     path: '/socket.io',
     withCredentials: true,
@@ -92,6 +117,12 @@ export function connectSocket(): Socket {
     reconnectionDelayMax: 5000,
     randomizationFactor: 0.5,
     timeout: 20000,
+  });
+  socket.on('disconnect', () => {
+    realtimeReady = false;
+  });
+  socket.on('server:info', () => {
+    realtimeReady = true;
   });
   attachLifecycle(socket);
   return socket;
@@ -104,6 +135,7 @@ export function getSocket(): Socket | null {
 export function disconnectSocket(): void {
   detachLifecycle?.();
   detachLifecycle = null;
+  realtimeReady = false;
   socket?.disconnect();
   socket = null;
 }
