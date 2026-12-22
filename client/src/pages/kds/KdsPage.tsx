@@ -39,7 +39,7 @@ const COLUMNS: Column[] = [
 const COLUMN_ACCENT: Record<string, string> = {
   waiting: 'bg-amber-400',
   preparing: 'bg-sky-400',
-  ready: 'bg-brand-500',
+  ready: 'bg-forest-500',
   served: 'bg-slate-300',
 };
 
@@ -206,7 +206,16 @@ export function KdsPage() {
   const socketPill = {
     connected: 'bg-emerald-500',
     connecting: 'bg-amber-500',
+    reconnecting: 'bg-amber-500',
     disconnected: 'bg-red-500',
+    error: 'bg-red-500',
+  }[socketState];
+  const socketLabel = {
+    connected: `Live · ${latencyMs ?? 0}ms`,
+    connecting: 'Connecting…',
+    reconnecting: 'Reconnecting…',
+    disconnected: 'Disconnected',
+    error: 'Connection error',
   }[socketState];
 
   return (
@@ -218,7 +227,7 @@ export function KdsPage() {
           <>
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
               <span className={`h-2 w-2 rounded-full ${socketPill}`} />
-              {socketState === 'connected' ? `Live · ${latencyMs ?? 0}ms` : 'Reconnecting…'}
+              {socketLabel}
             </span>
             <button type="button" className="btn-secondary" onClick={() => refetch()} title="Refresh">
               <RefreshCw className="h-4 w-4" />

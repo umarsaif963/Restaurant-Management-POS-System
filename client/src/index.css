@@ -8,18 +8,18 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-paper text-forest-950;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
   ::selection {
-    @apply bg-brand-200 text-brand-900;
+    @apply bg-clay-200 text-clay-900;
   }
 
-  /* Slim, unobtrusive scrollbars */
+  /* Slim, unobtrusive scrollbars in warm sand tones */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(203 213 225 / 0.9) transparent;
+    scrollbar-color: rgb(210 197 173 / 0.9) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -29,21 +29,35 @@
 
   *::-webkit-scrollbar-thumb {
     border-radius: 9999px;
-    background-color: rgb(203 213 225 / 0.9);
+    background-color: rgb(210 197 173 / 0.9);
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(148 163 184);
+    background-color: rgb(166 150 128);
   }
 
   *::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  /* Dark forest surfaces (sidebar, KDS headers) need a quiet, translucent
+     scrollbar instead of the warm sand thumb used on paper backgrounds. */
+  .scrollbar-forest {
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  }
+
+  .scrollbar-forest::-webkit-scrollbar-thumb {
+    background-color: rgb(255 255 255 / 0.18);
+  }
+
+  .scrollbar-forest::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(255 255 255 / 0.3);
+  }
 }
 
 @layer components {
   .input {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:ring-offset-0;
+    @apply w-full rounded-xl border border-forest-900/15 bg-cream px-3 py-2 text-sm text-forest-950 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-forest-900/25 focus:border-clay-500 focus:ring-2 focus:ring-clay-500/20 focus:ring-offset-0;
   }
 
   .btn {
@@ -51,15 +65,15 @@
   }
 
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow hover:shadow-brand-600/20 active:translate-y-px focus:ring-brand-500;
+    @apply btn bg-clay-500 text-white shadow-sm shadow-clay-600/20 hover:bg-clay-600 hover:shadow hover:shadow-clay-600/25 active:translate-y-px focus:ring-clay-500;
   }
 
   .btn-secondary {
-    @apply btn border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50 active:translate-y-px focus:ring-slate-300;
+    @apply btn border border-forest-900/15 bg-cream text-forest-800 shadow-sm hover:border-forest-900/25 hover:bg-forest-50 active:translate-y-px focus:ring-forest-300;
   }
 
   .btn-ghost {
-    @apply btn text-slate-600 hover:bg-slate-100 active:translate-y-px focus:ring-slate-300;
+    @apply btn text-forest-900/70 hover:bg-forest-50 hover:text-forest-900 active:translate-y-px focus:ring-forest-300;
   }
 
   .btn-danger {
@@ -67,23 +81,23 @@
   }
 
   .chip {
-    @apply inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-medium text-slate-600 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700;
+    @apply inline-flex items-center rounded-full border border-forest-900/10 bg-cream px-3 py-1.5 text-[13px] font-medium text-forest-900/70 shadow-sm transition hover:border-clay-300 hover:bg-clay-50 hover:text-clay-700;
   }
 
   .chip-active {
-    @apply border-transparent bg-brand-600 text-white shadow-sm hover:border-transparent hover:bg-brand-700 hover:text-white;
+    @apply border-transparent bg-clay-500 text-white shadow-sm hover:border-transparent hover:bg-clay-600 hover:text-white;
   }
 
   .checkbox {
-    @apply h-4 w-4 rounded border-slate-300 text-brand-600 shadow-sm focus:ring-brand-500 focus:ring-offset-0;
+    @apply h-4 w-4 rounded border-forest-900/20 text-clay-500 shadow-sm focus:ring-clay-500 focus:ring-offset-0;
   }
 
   .pill {
-    @apply inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center rounded-lg border border-forest-900/10 bg-cream px-3 py-1.5 text-sm text-forest-900/70 shadow-sm transition hover:border-forest-900/20 hover:text-forest-900 disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .pill-active {
-    @apply border-brand-600 bg-brand-600 text-white shadow-sm hover:border-brand-600 hover:bg-brand-600 hover:text-white;
+    @apply border-clay-500 bg-clay-500 text-white shadow-sm hover:border-clay-500 hover:bg-clay-500 hover:text-white;
   }
 
   /* ----------------------------------------------------------------------
@@ -122,7 +136,7 @@
 @layer utilities {
   /* Subtle shimmer for skeletons */
   .skeleton {
-    @apply animate-shimmer rounded-md bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 bg-[length:200%_100%];
+    @apply animate-shimmer rounded-md bg-gradient-to-r from-sand via-cream to-sand bg-[length:200%_100%];
   }
 
   .text-balance {
@@ -154,15 +168,15 @@
 /* App shell: global, non-breaking polish for the consistent table markup every
    page uses (header band, hover rows, tighter uppercase headings). */
 .app-shell thead th {
-  @apply whitespace-nowrap bg-slate-50/80 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500;
+  @apply whitespace-nowrap border-b border-forest-900/[0.06] bg-forest-50/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-forest-700/80;
 }
 
 .app-shell tbody tr {
-  @apply transition-colors duration-100 hover:bg-brand-50/50;
+  @apply transition-colors duration-100 hover:bg-clay-50/50;
 }
 
 .app-shell tbody td {
-  @apply text-slate-600;
+  @apply text-forest-900/70;
 }
 
 @layer base {

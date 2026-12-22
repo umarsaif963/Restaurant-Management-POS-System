@@ -70,17 +70,17 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/70 bg-white/95 px-4 backdrop-blur md:px-6">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-forest-900/[0.07] bg-cream/95 px-4 backdrop-blur md:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={() => dispatch(toggleSidebar())}
-          className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 md:hidden"
+          className="rounded-lg p-2 text-forest-900/70 transition hover:bg-forest-50 hover:text-forest-700 md:hidden"
           aria-label="Toggle navigation"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <h2 className="truncate text-sm font-semibold tracking-tight text-slate-800 md:text-[15px]">
+        <h2 className="truncate text-sm font-semibold tracking-tight text-forest-700 md:text-[15px]">
           {activeItem?.label ?? (user?.restaurantName?.trim() || APP_NAME)}
         </h2>
       </div>
@@ -91,20 +91,20 @@ export function Topbar() {
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-left transition hover:bg-slate-100/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+              className="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-left transition hover:bg-forest-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-clay-500/40"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-label="Account menu"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white shadow-sm ring-1 ring-brand-700/20">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-clay-500 text-xs font-bold text-white shadow-sm ring-1 ring-clay-600/20">
                 {getInitials(user.name)}
               </span>
-              <span className="hidden max-w-[170px] truncate text-sm font-semibold tracking-tight text-slate-800 sm:block">
+              <span className="hidden max-w-[170px] truncate text-sm font-semibold tracking-tight text-forest-800 sm:block">
                 {user.name}
               </span>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 ${
-                  menuOpen ? 'rotate-180 text-slate-600' : ''
+                className={`h-4 w-4 shrink-0 text-forest-900/40 transition-transform duration-150 ${
+                  menuOpen ? 'rotate-180 text-forest-700' : ''
                 }`}
                 aria-hidden="true"
               />
@@ -114,13 +114,13 @@ export function Topbar() {
               <div
                 role="menu"
                 aria-label="Account menu"
-                className="absolute right-0 top-full z-50 mt-2 w-64 origin-top-right animate-scale-in overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-pop"
+                className="absolute right-0 top-full z-50 mt-2 w-64 origin-top-right animate-scale-in overflow-hidden rounded-xl border border-forest-900/10 bg-cream p-1.5 shadow-pop"
               >
-                <div className="border-b border-slate-100 px-3 pb-2.5 pt-1.5">
-                  <p className="truncate text-sm font-semibold tracking-tight text-slate-900">
+                <div className="border-b border-forest-900/[0.07] px-3 pb-2.5 pt-1.5">
+                  <p className="truncate text-sm font-semibold tracking-tight text-forest-900">
                     {user.name}
                   </p>
-                  <p className="truncate text-xs text-slate-500">{user.email}</p>
+                  <p className="truncate text-xs text-forest-900/55">{user.email}</p>
                 </div>
 
                 <div className="py-1.5">
@@ -128,23 +128,23 @@ export function Topbar() {
                     type="button"
                     role="menuitem"
                     onClick={goToProfile}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-forest-900/75 transition hover:bg-forest-50 hover:text-forest-900"
                   >
-                    <UserRound className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                    <UserRound className="h-4 w-4 text-forest-900/40" aria-hidden="true" />
                     My Profile
                   </button>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={goToSecurity}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-forest-900/75 transition hover:bg-forest-50 hover:text-forest-900"
                   >
-                    <ShieldCheck className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                    <ShieldCheck className="h-4 w-4 text-forest-900/40" aria-hidden="true" />
                     Account Security
                   </button>
                 </div>
 
-                <div className="border-t border-slate-100 pt-1.5">
+                <div className="border-t border-forest-900/[0.07] pt-1.5">
                   <button
                     type="button"
                     role="menuitem"
@@ -164,7 +164,7 @@ export function Topbar() {
             )}
           </div>
         ) : (
-          <span className="h-9 w-9 animate-pulse rounded-full bg-slate-200" aria-hidden="true" />
+          <span className="h-9 w-9 animate-pulse rounded-full bg-sand" aria-hidden="true" />
         )}
       </div>
     </header>

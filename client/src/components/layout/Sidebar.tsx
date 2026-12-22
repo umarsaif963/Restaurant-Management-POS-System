@@ -44,15 +44,15 @@ export function Sidebar() {
           type="button"
           aria-label="Close navigation"
           onClick={() => dispatch(closeSidebar())}
-          className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-30 bg-forest-950/60 backdrop-blur-[2px] md:hidden"
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-slate-800/70 bg-slate-950 text-slate-200 transition-transform duration-200 md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-white/[0.07] bg-forest-950 text-forest-100 transition-transform duration-200 md:static md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.07] px-4">
           <Link
             to={APP_BASE_PATH}
             onClick={handleNavigate}
@@ -66,7 +66,7 @@ export function Sidebar() {
               </span>
               {restaurantName && (
                 <span
-                  className="mt-0.5 block truncate text-[11px] font-medium text-slate-400"
+                  className="mt-0.5 block truncate text-[11px] font-medium text-forest-300/65"
                   title={restaurantName}
                 >
                   {restaurantName}
@@ -77,17 +77,17 @@ export function Sidebar() {
           <button
             type="button"
             onClick={() => dispatch(closeSidebar())}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white md:hidden"
+            className="rounded-lg p-1.5 text-forest-300/70 transition hover:bg-white/10 hover:text-white md:hidden"
             aria-label="Close sidebar"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5" aria-label="Main navigation">
+        <nav className="scrollbar-forest flex-1 space-y-6 overflow-y-auto px-3 py-5" aria-label="Main navigation">
           {sections.map((section) => (
             <div key={section.title}>
-              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-forest-300/50">
                 {section.title}
               </p>
               <ul className="space-y-0.5">
@@ -100,8 +100,8 @@ export function Sidebar() {
                       className={({ isActive }) =>
                         `group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
                           isActive
-                            ? 'bg-brand-600 text-white shadow-sm shadow-brand-950/50'
-                            : 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-100'
+                            ? 'bg-clay-500 text-white shadow-sm shadow-clay-900/40'
+                            : 'text-forest-100/70 hover:bg-white/[0.06] hover:text-white'
                         }`
                       }
                     >
@@ -111,7 +111,7 @@ export function Sidebar() {
                             className={`h-4 w-4 shrink-0 transition-colors ${
                               isActive
                                 ? 'text-white'
-                                : 'text-slate-500 group-hover:text-slate-300'
+                                : 'text-forest-300/60 group-hover:text-clay-200'
                             }`}
                           />
                           <span className="truncate">{item.label}</span>
@@ -125,12 +125,12 @@ export function Sidebar() {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-white/[0.06] p-3">
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+        <div className="shrink-0 border-t border-white/[0.07] p-3">
+          <div className="rounded-xl border border-white/[0.07] bg-white/[0.04] px-3 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-forest-300/50">
               Environment
             </p>
-            <p className="mt-1 flex items-center gap-2 text-xs font-medium text-slate-200">
+            <p className="mt-1 flex items-center gap-2 text-xs font-medium text-forest-100">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   import.meta.env.DEV ? 'bg-amber-400' : 'bg-emerald-400'

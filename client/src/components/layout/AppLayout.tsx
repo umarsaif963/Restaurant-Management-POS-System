@@ -11,7 +11,7 @@ function RealtimeSync() {
 
 export function AppLayout() {
   return (
-    <div className="app-shell relative flex h-screen overflow-hidden bg-slate-50">
+    <div className="app-shell relative flex h-screen overflow-hidden bg-paper">
       <Sidebar />
       <div className="relative flex min-w-0 flex-1 flex-col">
         <Topbar />

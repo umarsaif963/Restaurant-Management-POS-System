@@ -11,10 +11,10 @@ export default {
         '.scroll-x': {
           overflowX: 'auto',
           backgroundImage:
-            'linear-gradient(to right, #fff 30%, rgba(255,255,255,0)),' +
-            'linear-gradient(to right, rgba(255,255,255,0), #fff 70%),' +
-            'linear-gradient(to right, rgba(15,23,42,0.08), rgba(15,23,42,0)),' +
-            'linear-gradient(to left, rgba(15,23,42,0.08), rgba(15,23,42,0))',
+            'linear-gradient(to right, #fffdf8 30%, rgba(255,253,248,0)),' +
+            'linear-gradient(to right, rgba(255,253,248,0), #fffdf8 70%),' +
+            'linear-gradient(to right, rgba(31,45,39,0.08), rgba(31,45,39,0)),' +
+            'linear-gradient(to left, rgba(31,45,39,0.08), rgba(31,45,39,0))',
           backgroundPosition: 'left center, right center, left center, right center',
           backgroundRepeat: 'no-repeat',
           backgroundSize: '36px 100%, 36px 100%, 12px 100%, 12px 100%',
@@ -56,6 +56,9 @@ export default {
         paper: '#f8f4eb',
         cream: '#fffdf8',
         sand: '#efe7d8',
+        // Cream surfaces everywhere instead of harsh pure white, so every
+        // card, modal and input sits on the same warm stock as the landing.
+        white: '#fffdf8',
         forest: {
           50: '#f2f7f3',
           100: '#e3ede5',
@@ -81,17 +84,74 @@ export default {
           800: '#76341b',
           900: '#5f2c18',
         },
+        // The application shell was originally written against `brand` (an
+        // emerald scale) and `slate`. Both are remapped to the landing-page
+        // scheme so every workspace screen inherits it: `brand` is terracotta
+        // (primary actions, active nav, links) and `slate` is a warm
+        // sand/taupe neutral that resolves to deep forest ink at the dark end.
         brand: {
-          50: '#ecfdf5',
-          100: '#d1fae5',
-          200: '#a7f3d0',
-          300: '#6ee7b7',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
-          700: '#047857',
-          800: '#065f46',
-          900: '#064e3b',
+          50: '#fdf3ed',
+          100: '#fae3d5',
+          200: '#f4c8b0',
+          300: '#e9a380',
+          400: '#da7b52',
+          500: '#c65d2d',
+          600: '#b24e22',
+          700: '#933f1e',
+          800: '#76341b',
+          900: '#5f2c18',
+          950: '#4a2113',
+        },
+        slate: {
+          50: '#f9f5ec',
+          100: '#f2ebde',
+          200: '#e6dcc9',
+          300: '#d2c5ad',
+          400: '#a69680',
+          500: '#7e7161',
+          600: '#5e5345',
+          700: '#443c32',
+          800: '#2c3a33',
+          900: '#1f2d27',
+          950: '#101b17',
+        },
+        // Success states use the landing's sage/forest greens instead of a
+        // neon emerald; info states use a muted slate-teal.
+        emerald: {
+          50: '#f2f7f3',
+          100: '#e3ede5',
+          200: '#cfe0d3',
+          300: '#abc8b5',
+          400: '#7fa690',
+          500: '#527f6b',
+          600: '#3a6553',
+          700: '#2e5646',
+          800: '#264639',
+          900: '#1f3a30',
+        },
+        green: {
+          50: '#f2f7f3',
+          100: '#e3ede5',
+          200: '#cfe0d3',
+          300: '#abc8b5',
+          400: '#7fa690',
+          500: '#527f6b',
+          600: '#3a6553',
+          700: '#2e5646',
+          800: '#264639',
+          900: '#1f3a30',
+        },
+        sky: {
+          50: '#eff3f6',
+          100: '#dfe8ee',
+          200: '#c4d4de',
+          300: '#9db6c6',
+          400: '#7396ac',
+          500: '#557a92',
+          600: '#446279',
+          700: '#3a5265',
+          800: '#334655',
+          900: '#2e3d48',
         },
         // Deep green-black used for dark marketing bands and the footer.
         ink: {
@@ -124,11 +184,11 @@ export default {
         },
       },
       boxShadow: {
-        card: '0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.04)',
+        card: '0 1px 2px 0 rgb(31 45 39 / 0.05), 0 1px 3px 0 rgb(31 45 39 / 0.04)',
         lifted:
-          '0 4px 6px -1px rgb(15 23 42 / 0.06), 0 2px 4px -2px rgb(15 23 42 / 0.04)',
-        pop: '0 20px 45px -12px rgb(15 23 42 / 0.25), 0 8px 16px -8px rgb(15 23 42 / 0.12)',
-        'brand-glow': '0 4px 14px -4px rgb(16 185 129 / 0.45)',
+          '0 4px 6px -1px rgb(31 45 39 / 0.07), 0 2px 4px -2px rgb(31 45 39 / 0.05)',
+        pop: '0 20px 45px -12px rgb(22 43 36 / 0.28), 0 8px 16px -8px rgb(22 43 36 / 0.14)',
+        'brand-glow': '0 4px 14px -4px rgb(198 93 45 / 0.4)',
         // Large, soft shadow for the product preview stages on marketing pages.
         stage:
           '0 32px 70px -28px rgb(7 13 11 / 0.35), 0 12px 24px -16px rgb(7 13 11 / 0.2)',

@@ -71,6 +71,15 @@ function attemptRefresh(): Promise<unknown> {
   return refreshPromise;
 }
 
+/**
+ * Refresh the access-token cookie. Shared by the HTTP retry interceptor and
+ * the Socket.IO client, which must refresh before retrying a rejected
+ * handshake.
+ */
+export function refreshAccessToken(): Promise<unknown> {
+  return attemptRefresh();
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {

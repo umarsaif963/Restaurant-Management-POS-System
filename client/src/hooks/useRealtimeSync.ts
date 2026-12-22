@@ -25,6 +25,29 @@ export function useRealtimeSync() {
 
   useEffect(() => {
     const socket = connectSocket();
+    let wasDisconnected = false;
+
+    // Events emitted while the socket was down are lost, so refresh the live
+    // views once the connection is back.
+    const onDisconnect = () => {
+      wasDisconnected = true;
+    };
+    const onConnect = () => {
+      if (wasDisconnected) {
+        dispatch(
+          apiSlice.util.invalidateTags([
+            'Orders',
+            'KitchenOrders',
+            'Tables',
+            'Customers',
+            'Payments',
+            'InventoryItems',
+            'InventoryTransactions',
+          ]),
+        );
+      }
+      wasDisconnected = false;
+    };
 
     const onOrderUpdated = (payload: OrderUpdatedPayload) => {
       dispatch(
@@ -57,6 +80,8 @@ export function useRealtimeSync() {
       dispatch(apiSlice.util.invalidateTags(['InventoryItems', 'InventoryTransactions']));
     };
 
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect', onConnect);
     socket.on(SOCKET_EVENTS.orderUpdated, onOrderUpdated);
     socket.on(SOCKET_EVENTS.kitchenCreated, onKitchenCreated);
     socket.on(SOCKET_EVENTS.kitchenUpdated, onKitchenUpdated);
@@ -65,6 +90,8 @@ export function useRealtimeSync() {
     socket.on(SOCKET_EVENTS.inventoryUpdated, onInventoryUpdated);
 
     return () => {
+      socket.off('disconnect', onDisconnect);
+      socket.off('connect', onConnect);
       socket.off(SOCKET_EVENTS.orderUpdated, onOrderUpdated);
       socket.off(SOCKET_EVENTS.kitchenCreated, onKitchenCreated);
       socket.off(SOCKET_EVENTS.kitchenUpdated, onKitchenUpdated);

@@ -82,16 +82,22 @@ export function initSocket(io: Server): Server {
     }
   });
 
-  io.on('connection', (socket) => {
+  io.on('connection', async (socket) => {
     const auth = socket.data.auth as SocketAuth | undefined;
     logger.info(`Socket connected: ${socket.id} (user ${auth?.userId ?? 'n/a'})`);
 
     // Every client only listens to its own restaurant's room, so events of one
-    // venue never reach the screens of another venue.
+    // venue never reach the screens of another venue. Socket.IO creates a new
+    // connection on reconnect, so the room is rejoined automatically.
     if (auth?.restaurantId) {
-      void socket.join(restaurantRoom(auth.restaurantId));
+      try {
+        await socket.join(restaurantRoom(auth.restaurantId));
+      } catch (error) {
+        logger.warn(`Socket room join failed: ${socket.id} (${String(error)})`);
+      }
     }
 
+    // Emitted only after the room join so clients can treat it as ready.
     socket.emit('server:info', {
       service: 'restaurant-management-server',
       timestamp: new Date().toISOString(),

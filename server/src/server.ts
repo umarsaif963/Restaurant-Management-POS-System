@@ -12,6 +12,11 @@ const io = new Server(httpServer, {
     origin: env.CLIENT_URL,
     credentials: true,
   },
+  transports: ['websocket', 'polling'],
+  // A longer ping timeout tolerates background-tab timer throttling: the
+  // client still answers pings, but its JS timers may run late while hidden.
+  pingInterval: 25_000,
+  pingTimeout: 60_000,
 });
 
 initSocket(io);

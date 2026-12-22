@@ -42,12 +42,12 @@ function Metric({
   icon?: ReactNode;
 }) {
   const valueTone =
-    accent === 'positive' ? 'text-brand-600' : accent === 'negative' ? 'text-red-600' : 'text-slate-900';
+    accent === 'positive' ? 'text-forest-700' : accent === 'negative' ? 'text-red-600' : 'text-slate-900';
   const iconTone =
     accent === 'negative'
       ? 'bg-red-50 text-red-600'
       : accent === 'positive'
-        ? 'bg-brand-50 text-brand-600'
+        ? 'bg-forest-50 text-forest-700'
         : 'bg-slate-100 text-slate-500';
   return (
     <div className="group rounded-2xl border border-slate-200/70 bg-white p-4 shadow-card transition hover:border-slate-300/70 hover:shadow-lifted sm:p-5">
@@ -97,7 +97,7 @@ function SalesBars({ items }: { items: SalesReport['items'] }) {
             >
               <div
                 className={`w-full rounded-t-md transition-all duration-300 group-hover:opacity-80 ${
-                  isTop ? 'bg-brand-500' : 'bg-brand-400/70'
+                  isTop ? 'bg-clay-500' : 'bg-forest-200'
                 }`}
                 style={{ height: `${height}%` }}
               />

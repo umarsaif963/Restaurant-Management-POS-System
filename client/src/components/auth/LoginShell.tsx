@@ -15,25 +15,27 @@ interface LoginShellProps {
  */
 export function LoginShell({ children, illustration }: LoginShellProps) {
   return (
-    <div className="flex min-h-screen items-center justify-center overflow-x-hidden overflow-y-auto bg-slate-100 px-3 py-6 sm:px-6 sm:py-10">
-      <div className="w-full max-w-6xl animate-slide-in-up rounded-3xl border border-slate-200/80 bg-white p-5 shadow-pop sm:p-8 lg:p-10">
+    <div className="flex min-h-screen items-center justify-center overflow-x-hidden overflow-y-auto bg-paper px-3 py-6 sm:px-6 sm:py-10">
+      <div className="w-full max-w-6xl animate-slide-in-up rounded-3xl border border-forest-900/10 bg-cream p-5 shadow-pop sm:p-8 lg:p-10">
         <header className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-brand-glow sm:h-12 sm:w-12">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-forest-700 text-clay-300 shadow-sm ring-1 ring-forest-800/20 sm:h-12 sm:w-12">
             <UtensilsCrossed className="h-5 w-5 sm:h-6 sm:w-6" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+            <p className="truncate text-lg font-bold tracking-[-0.02em] text-forest-700 sm:text-xl">
               {APP_NAME}
             </p>
-            <p className="text-xs text-slate-500 sm:text-sm">Restaurant Management System</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-clay-600/90 sm:text-[11px]">
+              Restaurant OS
+            </p>
           </div>
         </header>
 
         <div className="mt-6 grid items-stretch gap-6 sm:mt-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
-          <div className="order-1 mx-auto w-full max-w-md self-center rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lifted sm:p-8 lg:mx-0">
+          <div className="order-1 mx-auto w-full max-w-md self-center rounded-2xl border border-forest-900/10 bg-cream p-6 shadow-lifted sm:p-8 lg:mx-0">
             {children}
           </div>
-          <div className="order-2 flex h-52 items-center justify-center overflow-hidden rounded-2xl bg-brand-50/70 sm:h-64 lg:h-auto lg:min-h-[420px]">
+          <div className="order-2 flex h-52 items-center justify-center overflow-hidden rounded-2xl bg-forest-100 sm:h-64 lg:h-auto lg:min-h-[420px]">
             <div className="flex h-full w-full items-center justify-center p-4">{illustration}</div>
           </div>
         </div>

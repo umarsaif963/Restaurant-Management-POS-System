@@ -1,7 +1,77 @@
 import { io, type Socket } from 'socket.io-client';
 import { env } from '@/config/env';
+import { refreshAccessToken } from '@/services/api';
 
 let socket: Socket | null = null;
+let detachLifecycle: (() => void) | null = null;
+
+/** Errors that mean the handshake token was rejected, not a network problem. */
+function isAuthError(error: Error): boolean {
+  const message = error.message.toLowerCase();
+  return message === 'unauthorized' || message.includes('session');
+}
+
+/**
+ * Handles reconnection recovery that Socket.IO cannot do alone:
+ * - retry a dropped connection as soon as the tab becomes visible or online;
+ * - refresh the expired access-token cookie and retry after an auth reject
+ *   (Socket.IO does not auto-retry namespace handshake errors).
+ */
+function attachLifecycle(s: Socket): void {
+  let authRetries = 0;
+  let refreshing = false;
+
+  const ensureConnected = () => {
+    if (!s.connected) {
+      s.connect();
+    }
+  };
+
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') {
+      ensureConnected();
+    }
+  };
+
+  const onConnect = () => {
+    authRetries = 0;
+  };
+
+  const onConnectError = (error: Error) => {
+    if (!isAuthError(error) || refreshing || authRetries >= 2) {
+      return;
+    }
+    authRetries += 1;
+    refreshing = true;
+    refreshAccessToken()
+      .then(() => {
+        if (socket === s && !s.connected) {
+          s.connect();
+        }
+      })
+      .catch(() => {
+        // The refresh failed, i.e. the session is gone. api.ts already
+        // notifies the store so the guards redirect to the login screen.
+      })
+      .finally(() => {
+        refreshing = false;
+      });
+  };
+
+  s.on('connect', onConnect);
+  s.on('connect_error', onConnectError);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('online', ensureConnected);
+  window.addEventListener('focus', ensureConnected);
+
+  detachLifecycle = () => {
+    s.off('connect', onConnect);
+    s.off('connect_error', onConnectError);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('online', ensureConnected);
+    window.removeEventListener('focus', ensureConnected);
+  };
+}
 
 /**
  * Lazily initializes a single Socket.IO connection.
@@ -16,7 +86,14 @@ export function connectSocket(): Socket {
     path: '/socket.io',
     withCredentials: true,
     transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 5000,
+    randomizationFactor: 0.5,
+    timeout: 20000,
   });
+  attachLifecycle(socket);
   return socket;
 }
 
@@ -25,6 +102,8 @@ export function getSocket(): Socket | null {
 }
 
 export function disconnectSocket(): void {
+  detachLifecycle?.();
+  detachLifecycle = null;
   socket?.disconnect();
   socket = null;
 }

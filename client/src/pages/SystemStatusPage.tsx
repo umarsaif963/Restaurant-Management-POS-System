@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { RefreshCw, Server, Signal } from 'lucide-react';
 import { useGetHealthQuery } from '@/store/api/healthApi';
-import { useRealtimeStatus } from '@/hooks/useRealtimeStatus';
+import { useRealtimeStatus, type RealtimeState } from '@/hooks/useRealtimeStatus';
 import { useToast } from '@/hooks/useToast';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -10,6 +10,22 @@ import { StatusDot } from '@/components/ui/StatusDot';
 import { Spinner } from '@/components/ui/Spinner';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { formatDateTime, formatUptime } from '@/utils/format';
+
+const REALTIME_LABELS: Record<RealtimeState, string> = {
+  connected: 'Connected',
+  connecting: 'Connecting',
+  reconnecting: 'Reconnecting',
+  disconnected: 'Disconnected',
+  error: 'Connection Error',
+};
+
+const REALTIME_TONES: Record<RealtimeState, 'green' | 'amber' | 'red'> = {
+  connected: 'green',
+  connecting: 'amber',
+  reconnecting: 'amber',
+  disconnected: 'red',
+  error: 'red',
+};
 
 const DATABASE_LABELS: Record<string, string> = {
   connected: 'Connected',
@@ -49,8 +65,7 @@ export function SystemStatusPage() {
   const healthTone = isError ? 'red' : data ? 'green' : 'amber';
   const healthLabel = isError ? 'Offline' : data ? 'Online' : 'Loading';
 
-  const realtimeTone =
-    realtime.state === 'connected' ? 'green' : realtime.state === 'connecting' ? 'amber' : 'red';
+  const realtimeTone = REALTIME_TONES[realtime.state];
 
   return (
     <div>
@@ -105,18 +120,18 @@ export function SystemStatusPage() {
           actions={
             <Badge variant={realtimeTone}>
               <StatusDot tone={realtimeTone} pulse={realtime.state === 'connected'} />
-              {realtime.state === 'connected'
-                ? 'Connected'
-                : realtime.state === 'connecting'
-                  ? 'Connecting'
-                  : 'Disconnected'}
+              {REALTIME_LABELS[realtime.state]}
             </Badge>
           }
         >
           <div className="divide-y divide-slate-100">
             <InfoRow
               label="Connection"
-              value={realtime.state === 'connected' ? 'Socket.IO connected' : realtime.state}
+              value={
+                realtime.state === 'connected'
+                  ? 'Socket.IO connected'
+                  : REALTIME_LABELS[realtime.state]
+              }
             />
             <InfoRow
               label="Estimated latency"

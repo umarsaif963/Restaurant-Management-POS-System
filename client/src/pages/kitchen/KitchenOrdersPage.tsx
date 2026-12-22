@@ -31,7 +31,7 @@ const TICKET_ACCENT: Record<KitchenOrderStatus, string> = {
   PENDING: 'border-l-amber-400',
   ACCEPTED: 'border-l-amber-400',
   PREPARING: 'border-l-sky-400',
-  READY: 'border-l-brand-500',
+  READY: 'border-l-forest-500',
   SERVED: 'border-l-slate-300',
   COMPLETED: 'border-l-slate-200',
   CANCELLED: 'border-l-red-300',

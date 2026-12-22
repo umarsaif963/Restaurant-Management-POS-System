@@ -3,14 +3,15 @@ interface OrderRailMarkProps {
 }
 
 /**
- * OrderRail brand mark: a rounded emerald tile with a stylized rail/track
- * glyph. The mark is intentionally flat (no gradients) so it stays crisp at
- * every size and blends with the dark sidebar and light auth surfaces.
+ * OrderRail brand mark: a rounded terracotta tile with a stylized rail/track
+ * glyph, matching the clay mark in the landing-page footer. The mark is
+ * intentionally flat (no gradients) so it stays crisp at every size and
+ * blends with the deep-forest sidebar and light auth surfaces.
  */
 export function OrderRailMark({ className = 'h-9 w-9' }: OrderRailMarkProps) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm shadow-brand-950/30 ring-1 ring-white/10 ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-xl bg-clay-500 text-white shadow-sm shadow-clay-900/30 ring-1 ring-white/15 ${className}`}
       aria-hidden="true"
     >
       <svg viewBox="0 0 24 24" className="h-[58%] w-[58%]" fill="none">
