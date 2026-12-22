@@ -21,7 +21,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </div>
       <div className="relative w-full max-w-md animate-slide-in-up">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-clay-500 text-white shadow-brand-glow ring-1 ring-clay-600/20">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-clay-500 text-white shadow-clay-glow ring-1 ring-clay-600/20">
             <UtensilsCrossed className="h-6 w-6" />
           </span>
           <div>

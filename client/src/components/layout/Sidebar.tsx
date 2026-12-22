@@ -133,7 +133,7 @@ export function Sidebar() {
             <p className="mt-1 flex items-center gap-2 text-xs font-medium text-forest-100">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  import.meta.env.DEV ? 'bg-amber-400' : 'bg-emerald-400'
+                  import.meta.env.DEV ? 'bg-amber-400' : 'bg-forest-400'
                 }`}
                 aria-hidden="true"
               />

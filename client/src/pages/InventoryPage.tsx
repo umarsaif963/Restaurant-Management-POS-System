@@ -40,14 +40,14 @@ const MANAGER_ROLES: readonly UserRole[] = ['ADMIN', 'MANAGER'];
 
 const SUMMARY_TONE = {
   slate: 'bg-slate-100 text-slate-600',
-  green: 'bg-emerald-50 text-emerald-600',
+  green: 'bg-forest-50 text-forest-600',
   amber: 'bg-amber-50 text-amber-600',
   red: 'bg-red-50 text-red-600',
 } as const;
 
 const SUMMARY_VALUE_TONE = {
   slate: 'text-slate-900',
-  green: 'text-emerald-600',
+  green: 'text-forest-600',
   amber: 'text-amber-600',
   red: 'text-red-600',
 } as const;
@@ -183,7 +183,7 @@ function PaginationFooter({
               type="button"
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
                 value === page
-                  ? 'bg-brand-600 text-white shadow-sm'
+                  ? 'bg-clay-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
               onClick={() => onPageChange(value)}

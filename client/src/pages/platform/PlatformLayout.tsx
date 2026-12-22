@@ -39,7 +39,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
       <header className="border-b border-slate-800 bg-slate-900 text-slate-200">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-clay-500 to-clay-700 text-white">
               <Building2 className="h-4 w-4" />
             </span>
             <div className="leading-tight">

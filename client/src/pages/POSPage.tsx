@@ -367,10 +367,10 @@ export function POSPage() {
                           className={[
                             'flex flex-col items-center rounded-lg border px-2 py-2 text-xs transition',
                             active
-                              ? 'border-brand-600 bg-brand-600 text-white'
+                              ? 'border-clay-600 bg-clay-600 text-white'
                               : busy
                                 ? 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
-                                : 'border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700',
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-clay-300 hover:text-clay-700',
                           ].join(' ')}
                           onClick={() => selectTable(table)}
                           title={
@@ -430,7 +430,7 @@ export function POSPage() {
                         <li key={customer.id}>
                           <button
                             type="button"
-                            className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-brand-50"
+                            className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-clay-50"
                             onClick={() => {
                               setCustomerId(customer.id);
                               setCustomerQuery(customer.name);
@@ -516,7 +516,7 @@ export function POSPage() {
                         className={`flex min-h-[7rem] flex-col rounded-xl border p-3 text-left text-sm transition active:scale-[0.99] ${
                           soldOut
                             ? 'border-slate-200 bg-slate-50/80'
-                            : 'border-slate-200 bg-white hover:border-brand-300 hover:shadow-lifted'
+                            : 'border-slate-200 bg-white hover:border-clay-300 hover:shadow-lifted'
                         }`}
                         onClick={() =>
                           hasOptions
@@ -527,7 +527,7 @@ export function POSPage() {
                         <p className={`font-semibold ${soldOut ? 'text-slate-400' : 'text-slate-800'}`}>
                           {item.name}
                         </p>
-                        <p className="mt-1 text-[15px] font-bold text-brand-700">
+                        <p className="mt-1 text-[15px] font-bold text-clay-700">
                           {formatMoney(item.price)}
                           {hasOptions && !soldOut && (
                             <span className="ml-2 text-xs font-medium text-slate-400">
@@ -577,7 +577,7 @@ export function POSPage() {
         <Card className={cartOpen ? 'rounded-none border-0 shadow-none' : ''}>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <ShoppingCart className="h-4 w-4 text-brand-600" />
+              <ShoppingCart className="h-4 w-4 text-clay-600" />
               Current order
             </h2>
             <div className="flex items-center gap-2">

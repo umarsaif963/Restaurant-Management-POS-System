@@ -6,9 +6,9 @@ import { dismissToast, type ToastType } from '@/store/slices/toastSlice';
 const STYLES: Record<ToastType, { container: string; accent: string; icon: typeof Info; iconClass: string }> = {
   success: {
     container: 'bg-white text-slate-900',
-    accent: 'border-l-emerald-500',
+    accent: 'border-l-forest-500',
     icon: CheckCircle2,
-    iconClass: 'text-emerald-500',
+    iconClass: 'text-forest-500',
   },
   error: {
     container: 'bg-white text-slate-900',

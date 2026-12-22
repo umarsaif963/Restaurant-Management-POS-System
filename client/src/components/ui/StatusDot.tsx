@@ -1,7 +1,7 @@
 export type StatusTone = 'green' | 'amber' | 'red' | 'slate';
 
 const TONES: Record<StatusTone, string> = {
-  green: 'bg-emerald-500',
+  green: 'bg-forest-500',
   amber: 'bg-amber-500',
   red: 'bg-red-500',
   slate: 'bg-slate-400',

@@ -121,7 +121,7 @@ export function FeaturesPage() {
       <section className="relative overflow-hidden border-b border-slate-200/70">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--tw-gradient-stops))] from-brand-100/60 via-bone-50 to-bone-50"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--tw-gradient-stops))] from-clay-100/60 via-bone-50 to-bone-50"
         />
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
@@ -138,7 +138,7 @@ export function FeaturesPage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   to="/register"
-                  className="btn btn-lg group w-full bg-brand-600 text-white shadow-brand-glow hover:bg-brand-500 sm:w-auto"
+                  className="btn btn-lg group w-full bg-clay-600 text-white shadow-clay-glow hover:bg-clay-500 sm:w-auto"
                 >
                   Create your workspace
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -199,9 +199,9 @@ export function FeaturesPage() {
             const Icon = feature.icon;
             return (
               <Reveal key={feature.title} delay={(index % 2) * 70} as="article">
-                <div className="group relative h-full overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-stage-sm">
+                <div className="group relative h-full overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-clay-300 hover:shadow-stage-sm">
                   <div className="flex items-start gap-4">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink-950 text-brand-300 shadow-sm transition-colors group-hover:bg-brand-600 group-hover:text-white">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink-950 text-clay-300 shadow-sm transition-colors group-hover:bg-clay-600 group-hover:text-white">
                       <Icon className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
@@ -219,7 +219,7 @@ export function FeaturesPage() {
                         key={detail}
                         className="flex items-start gap-2.5 text-sm text-ink-700/80"
                       >
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-clay-600" />
                         {detail}
                       </li>
                     ))}
@@ -257,7 +257,7 @@ export function FeaturesPage() {
                         key={item}
                         className="flex items-center gap-2 text-sm text-ink-700/85"
                       >
-                        <ReceiptText className="h-3.5 w-3.5 text-brand-600" />
+                        <ReceiptText className="h-3.5 w-3.5 text-clay-600" />
                         {item}
                       </li>
                     ))}
@@ -282,7 +282,7 @@ export function FeaturesPage() {
       <section className="relative overflow-hidden bg-ink-950">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-32 bottom-0 h-96 w-96 rounded-full bg-brand-500/15 blur-3xl"
+          className="pointer-events-none absolute -left-32 bottom-0 h-96 w-96 rounded-full bg-clay-500/15 blur-3xl"
         />
         <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
@@ -306,7 +306,7 @@ export function FeaturesPage() {
                   'Audit log records who did what, and when',
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-3">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-clay-400" />
                     {line}
                   </li>
                 ))}
@@ -334,7 +334,7 @@ export function FeaturesPage() {
                       key={permission.label}
                       className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                         permission.on
-                          ? 'border-brand-400/40 bg-brand-500/10 text-brand-300'
+                          ? 'border-clay-400/40 bg-clay-500/10 text-clay-300'
                           : 'border-white/10 bg-white/[0.03] text-slate-500'
                       }`}
                     >

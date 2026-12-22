@@ -353,7 +353,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                         key={item.id}
                         type="button"
                         disabled={adding}
-                        className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-2 text-left text-xs transition hover:border-brand-300"
+                        className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-2 text-left text-xs transition hover:border-clay-300"
                         onClick={() =>
                           hasOptions
                             ? setPicking(item)
@@ -361,7 +361,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                         }
                       >
                         <span className="font-medium text-slate-700">{item.name}</span>
-                        <span className="shrink-0 text-brand-700">{formatMoney(item.price)}</span>
+                        <span className="shrink-0 text-clay-700">{formatMoney(item.price)}</span>
                       </button>
                     );
                   })}
@@ -492,7 +492,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                     />
                   </div>
                   {tendered && Number(tendered) > Number(amount || order.balanceDue) && (
-                    <div className="flex items-center text-sm text-green-700">
+                    <div className="flex items-center text-sm text-forest-700">
                       Change due: {formatMoney(Number(tendered) - Number(amount || order.balanceDue))}
                     </div>
                   )}
@@ -553,7 +553,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
                               {p.receivedByName ?? '—'} · {new Date(p.paidAt).toLocaleTimeString()}
                             </div>
                             {p.changeDue ? (
-                              <div className="text-xs text-green-700">Change {formatMoney(p.changeDue)}</div>
+                              <div className="text-xs text-forest-700">Change {formatMoney(p.changeDue)}</div>
                             ) : null}
                           </div>
                           {!p.isRefund && isManagerOrAdmin && (

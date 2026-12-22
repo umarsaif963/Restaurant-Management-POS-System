@@ -218,7 +218,7 @@ export function PlatformRestaurantsPage() {
                     type="button"
                     className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
                       restaurant.status === status
-                        ? 'bg-brand-600 text-white'
+                        ? 'bg-clay-600 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                     disabled={updating && pendingId === restaurant.id}

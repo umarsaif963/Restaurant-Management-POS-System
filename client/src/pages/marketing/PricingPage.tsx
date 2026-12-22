@@ -53,7 +53,7 @@ export function PricingPage() {
       <section className="relative overflow-hidden border-b border-slate-200/70">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_center,var(--tw-gradient-stops))] from-brand-100/60 via-bone-50 to-bone-50"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_center,var(--tw-gradient-stops))] from-clay-100/60 via-bone-50 to-bone-50"
         />
         <div className="relative mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:py-24">
           <Reveal>
@@ -71,7 +71,7 @@ export function PricingPage() {
             <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-ink-700/75">
               {['No setup fee', 'No per-terminal charges', 'Cancel any time'].map((item) => (
                 <li key={item} className="flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-brand-600" />
+                  <Check className="h-4 w-4 text-clay-600" />
                   {item}
                 </li>
               ))}
@@ -126,7 +126,7 @@ export function PricingPage() {
                     }`}
                   >
                     {plan.highlighted ? (
-                      <span className="absolute -top-3.5 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-500 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-brand-glow">
+                      <span className="absolute -top-3.5 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-clay-500 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-clay-glow">
                         Most popular
                       </span>
                     ) : null}
@@ -170,8 +170,8 @@ export function PricingPage() {
                           <span
                             className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                               plan.highlighted
-                                ? 'bg-brand-500/20 text-brand-300'
-                                : 'bg-brand-100 text-brand-700'
+                                ? 'bg-clay-500/20 text-clay-300'
+                                : 'bg-clay-100 text-clay-700'
                             }`}
                           >
                             <Check className="h-3 w-3" />
@@ -187,7 +187,7 @@ export function PricingPage() {
                       to={to}
                       className={`btn mt-7 w-full justify-center ${
                         plan.highlighted
-                          ? 'bg-brand-500 text-white shadow-brand-glow hover:bg-brand-400'
+                          ? 'bg-clay-500 text-white shadow-clay-glow hover:bg-clay-400'
                           : 'border border-slate-300/80 bg-white text-ink-800 hover:border-slate-400 hover:bg-bone-100'
                       }`}
                     >
@@ -219,7 +219,7 @@ export function PricingPage() {
             />
             <Link
               to="/features"
-              className="group mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-600"
+              className="group mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-clay-700 hover:text-clay-600"
             >
               Explore all features
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -233,7 +233,7 @@ export function PricingPage() {
                   key={item}
                   className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-bone-50 p-4 text-sm text-ink-700/85"
                 >
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-clay-100 text-clay-700">
                     <Check className="h-3 w-3" />
                   </span>
                   {item}
@@ -259,10 +259,10 @@ export function PricingPage() {
         <div className="mt-10 space-y-4">
           {FAQS.map((faq, index) => (
             <Reveal key={faq.question} delay={index * 50}>
-              <details className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card transition hover:border-brand-300 sm:p-6">
+              <details className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card transition hover:border-clay-300 sm:p-6">
                 <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-left text-base font-semibold text-ink-950 [&::-webkit-details-marker]:hidden">
                   {faq.question}
-                  <HelpCircle className="mt-0.5 h-5 w-5 shrink-0 text-brand-500 transition group-open:rotate-180" />
+                  <HelpCircle className="mt-0.5 h-5 w-5 shrink-0 text-clay-500 transition group-open:rotate-180" />
                 </summary>
                 <p className="mt-3 text-sm leading-relaxed text-ink-700/75">{faq.answer}</p>
               </details>
@@ -273,7 +273,7 @@ export function PricingPage() {
         <Reveal delay={100} className="mt-10">
           <div className="flex flex-col items-start gap-4 rounded-3xl border border-slate-200/80 bg-bone-100 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200/70">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-clay-600 shadow-sm ring-1 ring-slate-200/70">
                 <ShieldCheck className="h-5 w-5" />
               </span>
               <div>

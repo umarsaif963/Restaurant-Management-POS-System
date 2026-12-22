@@ -49,7 +49,7 @@ export function TransactionsModal({ open, item, onClose }: TransactionsModalProp
                   <p className="mt-1">
                     <Link
                       to={`/app/orders?order=${txn.order.id}`}
-                      className="text-xs font-semibold text-brand-700 transition hover:underline"
+                      className="text-xs font-semibold text-clay-700 transition hover:underline"
                     >
                       {txn.order.orderNumber} →
                     </Link>

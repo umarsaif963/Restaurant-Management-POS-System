@@ -49,7 +49,7 @@ const TILE_ACCENT: Partial<Record<KitchenOrderStatus, string>> = {
   PENDING: '!border-l-amber-400',
   ACCEPTED: '!border-l-amber-400',
   PREPARING: '!border-l-sky-400',
-  READY: '!border-l-emerald-500',
+  READY: '!border-l-forest-500',
   SERVED: '!border-l-slate-300',
   COMPLETED: '!border-l-slate-300',
   CANCELLED: '!border-l-red-300',
@@ -204,7 +204,7 @@ export function KdsPage() {
   }
 
   const socketPill = {
-    connected: 'bg-emerald-500',
+    connected: 'bg-forest-500',
     connecting: 'bg-amber-500',
     reconnecting: 'bg-amber-500',
     disconnected: 'bg-red-500',

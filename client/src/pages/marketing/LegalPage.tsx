@@ -17,7 +17,7 @@ export function LegalPage({ title, intro, sections }: LegalPageProps) {
       <section className="relative overflow-hidden border-b border-slate-200/70">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_center,var(--tw-gradient-stops))] from-brand-100/50 via-bone-50 to-bone-50"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_center,var(--tw-gradient-stops))] from-clay-100/50 via-bone-50 to-bone-50"
         />
         <div className="relative mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:py-20">
           <Reveal>

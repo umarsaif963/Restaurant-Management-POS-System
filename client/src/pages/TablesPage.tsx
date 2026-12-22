@@ -33,7 +33,7 @@ function TableTile({
   onDelete: (table: RestaurantTableProfile) => void;
 }) {
   return (
-    <div className="group relative rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition hover:border-brand-300">
+    <div className="group relative rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition hover:border-clay-300">
       <div className="flex items-start justify-between gap-2">
         <p className="text-lg font-bold text-slate-800">
           {String(table.tableNumber).padStart(2, '0')}
@@ -182,7 +182,7 @@ export function TablesPage() {
             <Card
               key={section.id}
               title={section.name}
-              icon={<Building2 className="h-4 w-4 text-brand-500" />}
+              icon={<Building2 className="h-4 w-4 text-clay-500" />}
               actions={
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-slate-500">

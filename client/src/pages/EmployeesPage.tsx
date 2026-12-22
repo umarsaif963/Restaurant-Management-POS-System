@@ -251,7 +251,7 @@ export function EmployeesPage() {
                             <button
                               type="button"
                               onClick={() => setReactivating(employee)}
-                              className="rounded-md p-1.5 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600"
+                              className="rounded-md p-1.5 text-slate-400 transition hover:bg-forest-50 hover:text-forest-600"
                               title="Reactivate employee"
                               aria-label={`Reactivate ${employee.name}`}
                             >

@@ -84,24 +84,11 @@ export default {
           800: '#76341b',
           900: '#5f2c18',
         },
-        // The application shell was originally written against `brand` (an
-        // emerald scale) and `slate`. Both are remapped to the landing-page
-        // scheme so every workspace screen inherits it: `brand` is terracotta
-        // (primary actions, active nav, links) and `slate` is a warm
-        // sand/taupe neutral that resolves to deep forest ink at the dark end.
-        brand: {
-          50: '#fdf3ed',
-          100: '#fae3d5',
-          200: '#f4c8b0',
-          300: '#e9a380',
-          400: '#da7b52',
-          500: '#c65d2d',
-          600: '#b24e22',
-          700: '#933f1e',
-          800: '#76341b',
-          900: '#5f2c18',
-          950: '#4a2113',
-        },
+        // Legacy compatibility aliases. Older screens still use `slate` for
+        // neutrals and `sky` for info states. `slate` is a warm sand/taupe
+        // ramp that ends in deep forest ink, so no cool gray reaches the UI;
+        // `sky` is muted slate-teal. New code should use `forest`, `clay`,
+        // `paper`, `cream` and `sand` directly.
         slate: {
           50: '#f9f5ec',
           100: '#f2ebde',
@@ -113,74 +100,26 @@ export default {
           700: '#443c32',
           800: '#2c3a33',
           900: '#1f2d27',
-          950: '#101b17',
-        },
-        // Success states use the landing's sage/forest greens instead of a
-        // neon emerald; info states use a muted slate-teal.
-        emerald: {
-          50: '#f2f7f3',
-          100: '#e3ede5',
-          200: '#cfe0d3',
-          300: '#abc8b5',
-          400: '#7fa690',
-          500: '#527f6b',
-          600: '#3a6553',
-          700: '#2e5646',
-          800: '#264639',
-          900: '#1f3a30',
-        },
-        green: {
-          50: '#f2f7f3',
-          100: '#e3ede5',
-          200: '#cfe0d3',
-          300: '#abc8b5',
-          400: '#7fa690',
-          500: '#527f6b',
-          600: '#3a6553',
-          700: '#2e5646',
-          800: '#264639',
-          900: '#1f3a30',
         },
         sky: {
           50: '#eff3f6',
           100: '#dfe8ee',
-          200: '#c4d4de',
-          300: '#9db6c6',
           400: '#7396ac',
           500: '#557a92',
           600: '#446279',
           700: '#3a5265',
           800: '#334655',
-          900: '#2e3d48',
         },
         // Deep green-black used for dark marketing bands and the footer.
         ink: {
           950: '#070d0b',
-          900: '#0b1512',
           800: '#11201b',
           700: '#1a2d26',
-          600: '#26413a',
         },
         // Warm paper tones for marketing page backgrounds.
         bone: {
           50: '#fdfcfa',
           100: '#f8f6f1',
-          200: '#f0ede5',
-          300: '#e3dfd3',
-          400: '#cdc7b7',
-        },
-        // Warm restaurant accent, used sparingly for emphasis.
-        ember: {
-          50: '#fff5ed',
-          100: '#ffead9',
-          200: '#ffd1b2',
-          300: '#ffb181',
-          400: '#fb8a4b',
-          500: '#f36a1e',
-          600: '#e45210',
-          700: '#bc3c0c',
-          800: '#953112',
-          900: '#782b12',
         },
       },
       boxShadow: {
@@ -188,7 +127,7 @@ export default {
         lifted:
           '0 4px 6px -1px rgb(31 45 39 / 0.07), 0 2px 4px -2px rgb(31 45 39 / 0.05)',
         pop: '0 20px 45px -12px rgb(22 43 36 / 0.28), 0 8px 16px -8px rgb(22 43 36 / 0.14)',
-        'brand-glow': '0 4px 14px -4px rgb(198 93 45 / 0.4)',
+        'clay-glow': '0 4px 14px -4px rgb(198 93 45 / 0.4)',
         // Large, soft shadow for the product preview stages on marketing pages.
         stage:
           '0 32px 70px -28px rgb(7 13 11 / 0.35), 0 12px 24px -16px rgb(7 13 11 / 0.2)',
@@ -216,11 +155,6 @@ export default {
           '0%': { backgroundPosition: '200% 0' },
           '100%': { backgroundPosition: '-200% 0' },
         },
-        // Scroll reveal used by marketing sections (see [data-reveal] in CSS).
-        'reveal-up': {
-          '0%': { opacity: '0', transform: 'translateY(18px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
       },
       animation: {
         'fade-in': 'fade-in 0.2s ease-out both',
@@ -228,7 +162,6 @@ export default {
         'scale-in': 'scale-in 0.2s ease-out both',
         'slide-in-right': 'slide-in-right 0.25s ease-out both',
         shimmer: 'shimmer 1.6s linear infinite',
-        'reveal-up': 'reveal-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },

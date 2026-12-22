@@ -118,7 +118,7 @@ function SalesBars({ items }: { items: SalesReport['items'] }) {
 
 function TablePills({ summary }: { summary: DashboardSummary }) {
   const buckets = [
-    { label: 'Available', value: summary.tables.available, tone: 'bg-emerald-100 text-emerald-800' },
+    { label: 'Available', value: summary.tables.available, tone: 'bg-forest-100 text-forest-800' },
     { label: 'Reserved', value: summary.tables.reserved, tone: 'bg-sky-100 text-sky-800' },
     { label: 'Occupied', value: summary.tables.occupied, tone: 'bg-amber-100 text-amber-800' },
     { label: 'Cleaning', value: summary.tables.cleaning, tone: 'bg-slate-100 text-slate-700' },

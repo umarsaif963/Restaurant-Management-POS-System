@@ -182,7 +182,7 @@ function StepProgress({ step }: { step: Step }) {
           <span
             key={position}
             className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${
-              position <= step ? 'bg-brand-600' : 'bg-slate-200'
+              position <= step ? 'bg-clay-600' : 'bg-slate-200'
             }`}
           />
         ))}
@@ -516,7 +516,7 @@ export function RegisterPage() {
                   type="button"
                   onClick={() => setShowPassword((visible) => !visible)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-clay-500/30"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -548,7 +548,7 @@ export function RegisterPage() {
                   type="button"
                   onClick={() => setShowConfirmPassword((visible) => !visible)}
                   aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-clay-500/30"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -599,7 +599,7 @@ export function RegisterPage() {
                 type="button"
                 onClick={onResend}
                 disabled={resendIn > 0 || resendingOtp}
-                className="font-medium text-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:text-slate-400"
+                className="font-medium text-clay-600 hover:text-clay-700 disabled:cursor-not-allowed disabled:text-slate-400"
               >
                 {resendingOtp
                   ? 'Sending…'
@@ -650,7 +650,7 @@ export function RegisterPage() {
 
       <p className="mt-6 text-center text-sm text-slate-500">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-brand-600 hover:text-brand-700">
+        <Link to="/login" className="font-medium text-clay-600 hover:text-clay-700">
           Sign In
         </Link>
       </p>

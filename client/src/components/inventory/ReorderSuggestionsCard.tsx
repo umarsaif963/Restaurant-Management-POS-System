@@ -52,7 +52,7 @@ export function ReorderSuggestionsCard({ canManage, onRestock, onRetry }: Reorde
         </div>
       ) : suggestions.length === 0 ? (
         <div className="flex items-center gap-3 px-4 py-5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-forest-50 text-forest-600">
             <CheckCircle2 className="h-5 w-5" />
           </span>
           <div>

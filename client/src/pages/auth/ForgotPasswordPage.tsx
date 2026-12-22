@@ -71,7 +71,7 @@ export function ForgotPasswordPage() {
             </button>
           </form>
           <p className="mt-4 text-center text-sm text-slate-500">
-            <Link to="/login" className="font-medium text-brand-600 hover:text-brand-700">
+            <Link to="/login" className="font-medium text-clay-600 hover:text-clay-700">
               Back to sign in
             </Link>
           </p>

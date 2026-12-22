@@ -230,14 +230,14 @@ export function CurrencySelect({
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => select(currency)}
                       className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
-                        isActive ? 'bg-brand-50' : 'bg-white'
+                        isActive ? 'bg-clay-50' : 'bg-white'
                       }`}
                     >
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
                         {currency.code} — {currency.country}
                       </span>
                       <Check
-                        className={`h-4 w-4 shrink-0 text-brand-600 ${
+                        className={`h-4 w-4 shrink-0 text-clay-600 ${
                           isSelected ? 'opacity-100' : 'opacity-0'
                         }`}
                         aria-hidden="true"

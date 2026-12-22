@@ -123,7 +123,7 @@ export function LoginPage() {
               type="button"
               onClick={() => setShowPassword((visible) => !visible)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-clay-500/30"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -136,7 +136,7 @@ export function LoginPage() {
         <div className="flex justify-end">
           <Link
             to="/forgot-password"
-            className="text-sm font-medium text-brand-600 hover:text-brand-700"
+            className="text-sm font-medium text-clay-600 hover:text-clay-700"
           >
             Forgot password?
           </Link>
@@ -161,7 +161,7 @@ export function LoginPage() {
         Don&apos;t have an account?{' '}
         <Link
           to="/register"
-          className="font-medium text-brand-600 hover:text-brand-700"
+          className="font-medium text-clay-600 hover:text-clay-700"
         >
           Create your restaurant account
         </Link>

@@ -56,7 +56,7 @@ const STATUS_DOT: Record<OrderStatus, string> = {
   PREPARING: 'bg-clay-500',
   READY: 'bg-forest-500',
   SERVED: 'bg-sky-500',
-  COMPLETED: 'bg-emerald-500',
+  COMPLETED: 'bg-forest-500',
   CANCELLED: 'bg-red-500',
 };
 
@@ -70,7 +70,7 @@ const PAYMENT_ICON: Record<PaymentStatus, LucideIcon> = {
 const PAYMENT_TONE: Record<PaymentStatus, string> = {
   UNPAID: 'text-clay-700',
   PARTIAL: 'text-amber-700',
-  PAID: 'text-emerald-700',
+  PAID: 'text-forest-700',
   REFUNDED: 'text-slate-500',
 };
 

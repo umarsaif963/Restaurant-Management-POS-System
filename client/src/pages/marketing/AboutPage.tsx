@@ -60,7 +60,7 @@ export function AboutPage() {
       <section className="relative overflow-hidden border-b border-slate-200/70">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-ember-100/60 via-bone-50 to-bone-50"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-clay-100/60 via-bone-50 to-bone-50"
         />
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
@@ -79,7 +79,7 @@ export function AboutPage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   to="/register"
-                  className="btn btn-lg group w-full bg-brand-600 text-white shadow-brand-glow hover:bg-brand-500 sm:w-auto"
+                  className="btn btn-lg group w-full bg-clay-600 text-white shadow-clay-glow hover:bg-clay-500 sm:w-auto"
                 >
                   Create your workspace
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -135,7 +135,7 @@ export function AboutPage() {
             </p>
             <Link
               to="/features"
-              className="group mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-600"
+              className="group mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-clay-700 hover:text-clay-600"
             >
               See how the modules fit together
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -181,8 +181,8 @@ export function AboutPage() {
               const Icon = belief.icon;
               return (
                 <Reveal key={belief.title} delay={index * 70} as="article">
-                  <div className="group h-full rounded-3xl border border-slate-200/80 bg-bone-50 p-7 shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-brand-300 hover:bg-white hover:shadow-stage-sm">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink-950 text-brand-300 shadow-sm transition-colors group-hover:bg-brand-600 group-hover:text-white">
+                  <div className="group h-full rounded-3xl border border-slate-200/80 bg-bone-50 p-7 shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-clay-300 hover:bg-white hover:shadow-stage-sm">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink-950 text-clay-300 shadow-sm transition-colors group-hover:bg-clay-600 group-hover:text-white">
                       <Icon className="h-5 w-5" />
                     </span>
                     <h3 className="mt-5 text-lg font-bold tracking-tight text-ink-950">
@@ -203,7 +203,7 @@ export function AboutPage() {
       <section className="relative overflow-hidden bg-ink-950">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-500/15 blur-3xl"
+          className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-clay-500/15 blur-3xl"
         />
         <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
@@ -224,7 +224,7 @@ export function AboutPage() {
                   'Human support - you talk to the people who build it',
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-3">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-clay-400" />
                     {line}
                   </li>
                 ))}
@@ -236,10 +236,10 @@ export function AboutPage() {
                 {PRINCIPLES.map((principle) => (
                   <div
                     key={principle.title}
-                    className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-brand-400/40 hover:bg-white/[0.06]"
+                    className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-clay-400/40 hover:bg-white/[0.06]"
                   >
                     <p className="flex items-center gap-2 text-sm font-bold text-white">
-                      <UtensilsCrossed className="h-4 w-4 text-brand-400" />
+                      <UtensilsCrossed className="h-4 w-4 text-clay-400" />
                       {principle.title}
                     </p>
                     <p className="mt-2 text-sm leading-relaxed text-slate-400">{principle.body}</p>

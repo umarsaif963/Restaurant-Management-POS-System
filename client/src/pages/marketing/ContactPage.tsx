@@ -28,7 +28,7 @@ export function ContactPage() {
       <section className="relative overflow-hidden border-b border-slate-200/70">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--tw-gradient-stops))] from-brand-100/60 via-bone-50 to-bone-50"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--tw-gradient-stops))] from-clay-100/60 via-bone-50 to-bone-50"
         />
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <Reveal className="max-w-2xl">
@@ -62,7 +62,7 @@ export function ContactPage() {
 
             <div className="mt-8 rounded-3xl border border-slate-200/80 bg-bone-100 p-6">
               <p className="flex items-center gap-2 text-sm font-bold text-ink-950">
-                <Clock className="h-4 w-4 text-brand-600" />
+                <Clock className="h-4 w-4 text-clay-600" />
                 What happens next
               </p>
               <ul className="mt-4 space-y-3">
@@ -71,7 +71,7 @@ export function ContactPage() {
                     key={step}
                     className="flex items-start gap-2.5 text-sm text-ink-700/80"
                   >
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-clay-600" />
                     {step}
                   </li>
                 ))}
@@ -80,14 +80,14 @@ export function ContactPage() {
                 Prefer to explore first?{' '}
                 <Link
                   to="/pricing"
-                  className="font-semibold text-brand-700 underline-offset-2 hover:underline"
+                  className="font-semibold text-clay-700 underline-offset-2 hover:underline"
                 >
                   See the plans
                 </Link>{' '}
                 or{' '}
                 <Link
                   to="/register"
-                  className="font-semibold text-brand-700 underline-offset-2 hover:underline"
+                  className="font-semibold text-clay-700 underline-offset-2 hover:underline"
                 >
                   create a workspace
                 </Link>
@@ -109,7 +109,7 @@ export function ContactPage() {
               <div className="p-6 sm:p-8">
                 {sent ? (
                   <div className="flex min-h-[360px] flex-col items-center justify-center gap-4 text-center">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-700 ring-4 ring-brand-50">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-clay-100 text-clay-700 ring-4 ring-clay-50">
                       <Check className="h-7 w-7" />
                     </span>
                     <div>
@@ -225,7 +225,7 @@ export function ContactPage() {
 
                     <button
                       type="submit"
-                      className="btn btn-lg group w-full bg-brand-600 text-white shadow-brand-glow hover:bg-brand-500"
+                      className="btn btn-lg group w-full bg-clay-600 text-white shadow-clay-glow hover:bg-clay-500"
                       disabled={isLoading}
                     >
                       {isLoading ? (
@@ -242,7 +242,7 @@ export function ContactPage() {
                       Prefer to try it first?{' '}
                       <Link
                         to="/register"
-                        className="font-semibold text-brand-700 underline-offset-2 hover:underline"
+                        className="font-semibold text-clay-700 underline-offset-2 hover:underline"
                       >
                         Create a workspace
                       </Link>
