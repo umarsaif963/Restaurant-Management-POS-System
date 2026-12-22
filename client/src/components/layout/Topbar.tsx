@@ -6,7 +6,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { toggleSidebar } from '@/store/slices/uiSlice';
 import { useLogoutMutation } from '@/store/api/authApi';
 import { Spinner } from '@/components/ui/Spinner';
-import { getInitials } from '@/utils/user';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 
 function matchesPath(item: { to: string; end?: boolean }, pathname: string): boolean {
   return item.end ? pathname === item.to : pathname.startsWith(item.to);
@@ -96,9 +96,11 @@ export function Topbar() {
               aria-expanded={menuOpen}
               aria-label="Account menu"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-clay-500 text-xs font-bold text-white shadow-sm ring-1 ring-clay-600/20">
-                {getInitials(user.name)}
-              </span>
+              <UserAvatar
+                name={user.name}
+                avatarUrl={user.avatarUrl}
+                className="h-9 w-9 text-xs"
+              />
               <span className="hidden max-w-[170px] truncate text-sm font-semibold tracking-tight text-forest-800 sm:block">
                 {user.name}
               </span>

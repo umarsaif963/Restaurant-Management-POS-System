@@ -1,13 +1,21 @@
 import type { Request, Response } from 'express';
 import type {
   ChangePasswordInput,
+  EmailChangeDispatch,
+  EmailChangeStep,
+  EmailChangeVerification,
   ForgotPasswordInput,
   LoginInput,
   ResetPasswordInput,
+  ResendEmailChangeOtpInput,
+  StartEmailChangeInput,
   UpdateProfileInput,
+  VerifyEmailChangeInput,
 } from '@restaurant/shared';
 import { COOKIE_NAMES } from '../config/auth.js';
 import * as authService from '../services/auth.service.js';
+import * as avatarService from '../services/avatar.service.js';
+import * as emailChangeService from '../services/email-change.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { clearAuthCookies, setAuthCookies } from '../utils/cookies.js';
 
@@ -49,10 +57,56 @@ export const updateProfile = asyncHandler(async (req: Request, res: Response) =>
   const user = await authService.updateProfile({
     userId: req.authenticated!.userId,
     name: body.name,
-    email: body.email,
     phone: body.phone,
   });
   res.status(200).json({ success: true, message: 'Profile updated', data: { user } });
+});
+
+export const uploadAvatar = asyncHandler(async (req: Request, res: Response) => {
+  const user = await avatarService.updateAvatar({
+    userId: req.authenticated!.userId,
+    buffer: req.body,
+  });
+  res.status(200).json({ success: true, message: 'Profile picture updated', data: { user } });
+});
+
+export const startEmailChange = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validatedBody as StartEmailChangeInput;
+  const data = await emailChangeService.requestEmailChange({
+    userId: req.authenticated!.userId,
+    newEmail: body.newEmail,
+  });
+  res.status(200).json({
+    success: true,
+    message: 'Verification code sent to your current email',
+    data,
+  });
+});
+
+export const verifyEmailChange = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validatedBody as VerifyEmailChangeInput;
+  const data: EmailChangeVerification = await emailChangeService.verifyEmailChange({
+    userId: req.authenticated!.userId,
+    code: body.code,
+  });
+  res.status(200).json({
+    success: true,
+    message: data.completed ? 'Email updated' : 'Code verified',
+    data,
+  });
+});
+
+export const resendEmailChangeOtp = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validatedBody as ResendEmailChangeOtpInput;
+  const data: EmailChangeDispatch = await emailChangeService.resendEmailChangeOtp({
+    userId: req.authenticated!.userId,
+    step: body.step as EmailChangeStep,
+  });
+  res.status(200).json({
+    success: true,
+    message: 'Verification code sent',
+    data,
+  });
 });
 
 export const changePassword = asyncHandler(async (req: Request, res: Response) => {

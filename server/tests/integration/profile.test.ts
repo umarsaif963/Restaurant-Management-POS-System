@@ -5,21 +5,20 @@ import { updateProfile } from '../../src/services/auth.service.js';
 import { createEmployee, createTenant } from '../helpers/factories.js';
 
 describe('self profile update', () => {
-  it('updates the signed-in user name, email and phone', async () => {
+  it('updates the signed-in user name and phone and never changes the email', async () => {
     const { restaurantId, ownerId } = await createTenant({ ownerEmail: 'owner@profile.test' });
 
     const updated = await runWithScope({ kind: 'tenant', restaurantId }, () =>
       updateProfile({
         userId: ownerId,
         name: 'Updated Owner',
-        email: 'updated@profile.test',
         phone: '+1 555 0100',
       }),
     );
 
     expect(updated.id).toBe(ownerId);
     expect(updated.name).toBe('Updated Owner');
-    expect(updated.email).toBe('updated@profile.test');
+    expect(updated.email).toBe('owner@profile.test');
     expect(updated.phone).toBe('+1 555 0100');
   });
 
@@ -35,22 +34,18 @@ describe('self profile update', () => {
     expect(updated.phone).toBeNull();
   });
 
-  it('rejects changing to an email already used by another account', async () => {
+  it('ignores an email field passed at runtime to the profile update', async () => {
     const first = await createTenant({ ownerEmail: 'first@profile.test' });
-    const second = await createTenant({ ownerEmail: 'taken@profile.test' });
+    await createTenant({ ownerEmail: 'taken@profile.test' });
 
-    await expect(
-      runWithScope({ kind: 'tenant', restaurantId: first.restaurantId }, () =>
-        updateProfile({ userId: first.ownerId, email: 'taken@profile.test' }),
-      ),
-    ).rejects.toMatchObject({ statusCode: 409 });
+    const updated = await runWithScope({ kind: 'tenant', restaurantId: first.restaurantId }, () =>
+      updateProfile({ userId: first.ownerId, email: 'taken@profile.test' } as never),
+    );
+
+    expect(updated.email).toBe('first@profile.test');
 
     const stored = await prisma.user.findFirst({ where: { id: first.ownerId } });
     expect(stored?.email).toBe('first@profile.test');
-
-    // The second tenant is untouched.
-    const other = await prisma.user.findFirst({ where: { id: second.ownerId } });
-    expect(other?.email).toBe('taken@profile.test');
   });
 
   it('never updates a user from another restaurant', async () => {

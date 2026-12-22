@@ -10,6 +10,7 @@ export interface UserRow {
   name: string;
   email: string;
   phone: string | null;
+  avatarUrl: string | null;
   role: UserRole;
   status: UserStatus;
   restaurantId: string | null;
@@ -33,6 +34,7 @@ export const userAuthSelect = {
   name: true,
   email: true,
   phone: true,
+  avatarUrl: true,
   role: true,
   status: true,
   restaurantId: true,
@@ -57,6 +59,7 @@ export function toAuthUser(row: UserRow): AuthUser {
     name: row.name,
     email: row.email,
     phone: row.phone,
+    avatarUrl: row.avatarUrl,
     role: row.role,
     status: row.status,
     restaurantId: row.restaurantId,

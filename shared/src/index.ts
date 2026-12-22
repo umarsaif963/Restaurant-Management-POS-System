@@ -166,8 +166,41 @@ export interface ChangePasswordInput {
 
 export interface UpdateProfileInput {
   name?: string;
-  email?: string;
   phone?: string | null;
+}
+
+export type EmailChangeStep = 'VERIFY_CURRENT' | 'VERIFY_NEW';
+
+/** Result of starting or resending an email-change OTP. Carries no secrets. */
+export interface EmailChangeDispatch {
+  newEmail: string;
+  step: EmailChangeStep;
+  /** How long the current code stays valid (seconds). */
+  expiresInSeconds: number;
+  /** Minimum gap before another code can be requested (seconds). */
+  resendAfterSeconds: number;
+}
+
+export interface StartEmailChangeInput {
+  newEmail: string;
+}
+
+export interface VerifyEmailChangeInput {
+  code: string;
+}
+
+export interface ResendEmailChangeOtpInput {
+  step: EmailChangeStep;
+}
+
+/** Verification result: `DONE` means the login email was changed. */
+export interface EmailChangeVerification {
+  completed: boolean;
+  step: EmailChangeStep | 'DONE';
+  newEmail: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+  user?: AuthUser;
 }
 
 // ---- User management DTOs --------------------------------------

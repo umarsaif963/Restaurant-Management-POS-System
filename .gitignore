@@ -29,3 +29,5 @@ Thumbs.db
 # Uploads
 uploads/
 temp/
+# Uploaded runtime files (profile pictures)
+server/uploads/

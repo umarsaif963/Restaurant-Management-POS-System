@@ -1,28 +1,38 @@
-import { useEffect, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ComponentPropsWithRef,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
+  ArrowLeft,
   CalendarDays,
-  ChevronRight,
-  Clock3,
+  Camera,
   Eye,
   EyeOff,
   KeyRound,
   Mail,
   Pencil,
   Phone,
+  RefreshCw,
   Settings2,
   ShieldCheck,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
-import type { AuthUser } from '@restaurant/shared';
+import type { AuthUser, EmailChangeStep } from '@restaurant/shared';
 import { Badge } from '@/components/ui/Badge';
 import { FormField } from '@/components/ui/FormField';
 import { Modal } from '@/components/ui/Modal';
 import { Spinner } from '@/components/ui/Spinner';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { APP_BASE_PATH } from '@/constants/routes';
 import { ROLE_BADGE, ROLE_LABELS } from '@/constants/user';
 import { useToast } from '@/hooks/useToast';
@@ -30,10 +40,17 @@ import { extractApiError } from '@/services/api';
 import {
   useChangePasswordMutation,
   useGetMeQuery,
+  useResendEmailChangeOtpMutation,
+  useStartEmailChangeMutation,
   useUpdateProfileMutation,
+  useUploadAvatarMutation,
+  useVerifyEmailChangeMutation,
 } from '@/store/api/authApi';
 import { formatDateTime } from '@/utils/format';
-import { formatJoinedDate, getInitials } from '@/utils/user';
+import { formatJoinedDate } from '@/utils/user';
+
+const AVATAR_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 
 const passwordSchema = z
   .string()
@@ -61,21 +78,25 @@ const editProfileSchema = z.object({
     .trim()
     .min(1, 'Name is required')
     .max(100, 'Name must be at most 100 characters'),
-  email: z
-    .string()
-    .trim()
-    .email('Enter a valid email address')
-    .max(255, 'Email is too long'),
   phone: z.string().trim().max(30, 'Phone must be at most 30 characters'),
 });
 
 type EditProfileFormValues = z.infer<typeof editProfileSchema>;
+
+const newEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email('Enter a valid email address')
+  .max(255, 'Email is too long');
 
 const OUTLINE_BRAND_BUTTON =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-clay-200 bg-white px-4 py-2 text-sm font-semibold text-clay-700 shadow-sm transition hover:border-clay-300 hover:bg-clay-50 focus:outline-none focus:ring-2 focus:ring-clay-500/30 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
 
 const OUTLINE_NEUTRAL_BUTTON =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+
+type EmailChangeView = 'NEW_EMAIL' | EmailChangeStep;
 
 function SectionHeading({
   icon,
@@ -157,14 +178,47 @@ function PasswordInput({
   );
 }
 
+function maskEmail(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return email;
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'•'.repeat(Math.max(2, local.length - visible.length))}@${domain}`;
+}
+
+function formatCountdown(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return `${minutes}:${String(rest).padStart(2, '0')}`;
+}
+
 function ProfileContent({ user }: { user: AuthUser }) {
   const toast = useToast();
   const location = useLocation();
   const [updateProfile, { isLoading: updatingProfile }] = useUpdateProfileMutation();
   const [changePassword, { isLoading: changingPassword }] = useChangePasswordMutation();
+  const [uploadAvatar, { isLoading: uploadingAvatar }] = useUploadAvatarMutation();
+  const [startEmailChange, { isLoading: startingEmailChange }] = useStartEmailChangeMutation();
+  const [verifyEmailChange, { isLoading: verifyingEmailChange }] = useVerifyEmailChangeMutation();
+  const [resendEmailChange, { isLoading: resendingEmailChange }] =
+    useResendEmailChangeOtpMutation();
 
   const [editOpen, setEditOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const [emailChangeOpen, setEmailChangeOpen] = useState(false);
+  const [emailStep, setEmailStep] = useState<EmailChangeView>('NEW_EMAIL');
+  const [newEmailInput, setNewEmailInput] = useState('');
+  const [pendingNewEmail, setPendingNewEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<number>(0);
+  const [resendAt, setResendAt] = useState<number>(0);
+  const [now, setNow] = useState<number>(() => Date.now());
+
   const [visiblePasswords, setVisiblePasswords] = useState({
     current: false,
     next: false,
@@ -175,11 +229,10 @@ function ProfileContent({ user }: { user: AuthUser }) {
     register: registerEdit,
     handleSubmit: handleEditSubmit,
     reset: resetEdit,
-    setError: setEditError,
     formState: { errors: editErrors },
   } = useForm<EditProfileFormValues>({
     resolver: zodResolver(editProfileSchema),
-    defaultValues: { name: user.name, email: user.email, phone: user.phone ?? '' },
+    defaultValues: { name: user.name, phone: user.phone ?? '' },
   });
 
   const {
@@ -203,8 +256,23 @@ function ProfileContent({ user }: { user: AuthUser }) {
     return () => window.cancelAnimationFrame(frame);
   }, [location.hash, location.key]);
 
+  // Countdown ticker while an OTP step is open.
+  useEffect(() => {
+    if (!emailChangeOpen) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [emailChangeOpen]);
+
+  // Revoke the local preview URL when the avatar dialog closes or unmounts.
+  useEffect(() => {
+    return () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    };
+  }, [avatarPreview]);
+
   function openEditModal() {
-    resetEdit({ name: user.name, email: user.email, phone: user.phone ?? '' });
+    resetEdit({ name: user.name, phone: user.phone ?? '' });
     setEditOpen(true);
   }
 
@@ -231,17 +299,12 @@ function ProfileContent({ user }: { user: AuthUser }) {
     try {
       await updateProfile({
         name: values.name.trim(),
-        email: values.email.trim().toLowerCase(),
         phone: phone === '' ? null : phone,
       }).unwrap();
       toast.success('Profile updated', 'Your personal information has been saved.');
       setEditOpen(false);
     } catch (error) {
-      const apiError = extractApiError(error);
-      if (apiError.status === 409) {
-        setEditError('email', { type: 'server', message: apiError.message });
-      }
-      toast.error('Could not update profile', apiError.message);
+      toast.error('Could not update profile', extractApiError(error).message);
     }
   }
 
@@ -260,84 +323,236 @@ function ProfileContent({ user }: { user: AuthUser }) {
     }
   }
 
+  // ---- Profile picture ---------------------------------------------------
+
+  function chooseAvatarFile() {
+    avatarInputRef.current?.click();
+  }
+
+  function onAvatarSelected(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!AVATAR_TYPES.includes(file.type.toLowerCase())) {
+      toast.error('Unsupported image', 'Choose a JPG, PNG or WEBP image.');
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      toast.error('Image too large', 'Choose an image smaller than 2 MB.');
+      return;
+    }
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+    setAvatarOpen(true);
+  }
+
+  function closeAvatarModal() {
+    if (uploadingAvatar) return;
+    setAvatarOpen(false);
+    setAvatarFile(null);
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarPreview(null);
+  }
+
+  async function saveAvatar() {
+    if (!avatarFile) return;
+    try {
+      await uploadAvatar(avatarFile).unwrap();
+      toast.success('Profile picture updated', 'Your new photo is now on your account.');
+      closeAvatarModal();
+    } catch (error) {
+      toast.error('Could not upload picture', extractApiError(error).message);
+    }
+  }
+
+  // ---- Email change (two-step OTP) ---------------------------------------
+
+  function openEmailChangeModal() {
+    setEmailStep('NEW_EMAIL');
+    setNewEmailInput('');
+    setPendingNewEmail('');
+    setOtpCode('');
+    setEmailError(null);
+    setExpiresAt(0);
+    setResendAt(0);
+    setEmailChangeOpen(true);
+  }
+
+  function closeEmailChangeModal() {
+    if (startingEmailChange || verifyingEmailChange || resendingEmailChange) return;
+    setEmailChangeOpen(false);
+  }
+
+  function applyDispatch(step: EmailChangeStep, newEmail: string, dispatch: {
+    expiresInSeconds: number;
+    resendAfterSeconds: number;
+  }) {
+    setEmailStep(step);
+    setPendingNewEmail(newEmail);
+    setOtpCode('');
+    setEmailError(null);
+    const stamp = Date.now();
+    setExpiresAt(stamp + dispatch.expiresInSeconds * 1000);
+    setResendAt(stamp + dispatch.resendAfterSeconds * 1000);
+  }
+
+  async function submitNewEmail(event: FormEvent) {
+    event.preventDefault();
+    if (startingEmailChange) return;
+    const parsed = newEmailSchema.safeParse(newEmailInput);
+    if (!parsed.success) {
+      setEmailError(parsed.error.issues[0]?.message ?? 'Enter a valid email address');
+      return;
+    }
+    setEmailError(null);
+    try {
+      const dispatch = await startEmailChange({ newEmail: parsed.data }).unwrap();
+      applyDispatch('VERIFY_CURRENT', dispatch.newEmail, dispatch);
+      toast.success('Code sent', `We sent a code to ${user.email}.`);
+    } catch (error) {
+      setEmailError(extractApiError(error).message);
+    }
+  }
+
+  async function submitOtp(event: FormEvent) {
+    event.preventDefault();
+    if (verifyingEmailChange) return;
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setEmailError('Enter the 6-digit code from your email');
+      return;
+    }
+    setEmailError(null);
+    try {
+      const result = await verifyEmailChange({ code: otpCode.trim() }).unwrap();
+      if (result.completed) {
+        toast.success('Email updated', `Your login email is now ${result.newEmail}.`);
+        setEmailChangeOpen(false);
+      } else {
+        applyDispatch(result.step as EmailChangeStep, result.newEmail, result);
+        toast.success('Current email confirmed', `We sent a code to ${result.newEmail}.`);
+      }
+    } catch (error) {
+      setEmailError(extractApiError(error).message);
+    }
+  }
+
+  async function resendOtp() {
+    if (emailStep === 'NEW_EMAIL' || resendingEmailChange) return;
+    if (Date.now() < resendAt) return;
+    setEmailError(null);
+    try {
+      const dispatch = await resendEmailChange({ step: emailStep }).unwrap();
+      applyDispatch(emailStep, dispatch.newEmail, dispatch);
+      toast.success('New code sent', 'The previous code no longer works.');
+    } catch (error) {
+      setEmailError(extractApiError(error).message);
+    }
+  }
+
   const joinedDate = formatJoinedDate(user.createdAt);
   const canOpenSettings = user.permissions.includes('SETTINGS_READ');
+  const otpExpired = emailStep !== 'NEW_EMAIL' && expiresAt > 0 && now >= expiresAt;
+  const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const expirySeconds = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+  const emailBusy = startingEmailChange || verifyingEmailChange || resendingEmailChange;
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex items-center gap-1.5 text-xs font-medium text-slate-500"
-      >
-        <span>Account</span>
-        <ChevronRight className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
-        <span className="text-clay-700">My Profile</span>
-      </nav>
+      <input
+        ref={avatarInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+        className="sr-only"
+        onChange={onAvatarSelected}
+        aria-label="Choose profile picture"
+        tabIndex={-1}
+      />
 
-      <div className="mt-3 flex items-start gap-3.5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-clay-600 shadow-card ring-1 ring-slate-200/80">
-          <UserRound className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-[-0.02em] text-slate-900 md:text-[1.75rem]">
-            My Profile
-          </h1>
-          <p className="mt-1 text-sm leading-relaxed text-slate-500">
-            Manage your personal information and account security.
-          </p>
+      {/* Main profile card */}
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card">
+        <div className="relative h-24 bg-gradient-to-r from-forest-800 via-forest-700 to-forest-600 sm:h-28">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -top-16 h-48 w-48 rounded-full border border-white/10"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-16 top-6 h-24 w-24 rounded-full border border-clay-400/30"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-10 left-1/3 h-32 w-32 rounded-full bg-clay-500/20 blur-2xl"
+          />
         </div>
-      </div>
 
-      {/* Profile introduction */}
-      <section className="relative mt-6 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-clay-50 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-16 top-1/2 hidden h-44 w-44 -translate-y-1/2 rounded-full border border-clay-100/70 lg:block"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-28 top-1/2 hidden h-24 w-24 -translate-y-1/2 rounded-full border border-clay-100/60 lg:block"
-        />
-
-        <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-clay-600 text-xl font-bold tracking-tight text-white shadow-sm ring-4 ring-clay-50 sm:h-[72px] sm:w-[72px] sm:text-2xl">
-              {getInitials(user.name)}
-            </span>
-            <div className="min-w-0">
-              <h2 className="break-words text-xl font-bold leading-tight tracking-tight text-slate-900 sm:text-2xl">
-                {user.name}
-              </h2>
-              <div className="mt-2 space-y-1.5 text-sm text-slate-600">
-                <p className="flex min-w-0 items-start gap-2">
-                  <Mail
-                    className="mt-0.5 h-4 w-4 shrink-0 text-slate-400"
-                    aria-hidden="true"
+        <div className="relative px-5 pb-5 sm:px-6 sm:pb-6">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
+              <div className="-mt-12 shrink-0 sm:-mt-14">
+                <div className="relative">
+                  <UserAvatar
+                    name={user.name}
+                    avatarUrl={user.avatarUrl}
+                    className="h-24 w-24 text-2xl sm:h-28 sm:w-28 sm:text-3xl"
+                    ringClassName="ring-4 ring-white shadow-lg"
                   />
-                  <span className="min-w-0 break-all">{user.email}</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                  <span>
-                    {joinedDate === '—' ? 'Join date unavailable' : `Joined ${joinedDate}`}
-                  </span>
-                </p>
+                  <button
+                    type="button"
+                    onClick={chooseAvatarFile}
+                    className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-clay-600 text-white shadow-md transition hover:bg-clay-700 focus:outline-none focus:ring-2 focus:ring-clay-500/40 focus:ring-offset-2"
+                    aria-label="Upload or change profile picture"
+                    title="Change profile picture"
+                  >
+                    <Camera className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="min-w-0 pb-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="break-words text-xl font-bold leading-tight tracking-tight text-slate-900 sm:text-2xl">
+                    {user.name}
+                  </h2>
+                  <Badge variant={ROLE_BADGE[user.role]}>{ROLE_LABELS[user.role]}</Badge>
+                </div>
+                <div className="mt-2 flex flex-col gap-1.5 text-sm text-slate-600 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
+                  <p className="flex min-w-0 items-start gap-2">
+                    <Mail
+                      className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 sm:mt-0"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 break-all">{user.email}</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                    <span>
+                      {joinedDate === '—' ? 'Join date unavailable' : `Joined ${joinedDate}`}
+                    </span>
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={openEditModal}
-            className={`${OUTLINE_BRAND_BUTTON} w-full shrink-0 sm:w-auto`}
-          >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-            Edit Profile
-          </button>
+            <div className="flex flex-col gap-2 sm:flex-row lg:shrink-0">
+              <button
+                type="button"
+                onClick={chooseAvatarFile}
+                className={`${OUTLINE_NEUTRAL_BUTTON} w-full sm:w-auto`}
+              >
+                <Camera className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                {user.avatarUrl ? 'Change Photo' : 'Upload Photo'}
+              </button>
+              <button
+                type="button"
+                onClick={openEditModal}
+                className={`${OUTLINE_BRAND_BUTTON} w-full sm:w-auto`}
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Edit Profile
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -349,16 +564,6 @@ function ProfileContent({ user }: { user: AuthUser }) {
               icon={<UserRound className="h-5 w-5" aria-hidden="true" />}
               title="Personal Information"
               subtitle="Your personal details"
-              action={
-                <button
-                  type="button"
-                  onClick={openEditModal}
-                  className={`${OUTLINE_NEUTRAL_BUTTON} px-3 py-1.5 text-xs`}
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  Edit
-                </button>
-              }
             />
           </div>
           <div className="divide-y divide-slate-100 px-5 pb-2 sm:px-6">
@@ -366,7 +571,17 @@ function ProfileContent({ user }: { user: AuthUser }) {
               <span className="break-words">{user.name}</span>
             </InfoRow>
             <InfoRow icon={Mail} label="Email Address">
-              <span className="break-all">{user.email}</span>
+              <div className="flex flex-col items-end gap-1.5">
+                <span className="break-all">{user.email}</span>
+                <button
+                  type="button"
+                  onClick={openEmailChangeModal}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-clay-700 transition hover:bg-clay-50 focus:outline-none focus:ring-2 focus:ring-clay-500/30"
+                >
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                  Change Email
+                </button>
+              </div>
             </InfoRow>
             <InfoRow icon={Phone} label="Phone Number">
               {user.phone ? (
@@ -378,7 +593,7 @@ function ProfileContent({ user }: { user: AuthUser }) {
             <InfoRow icon={ShieldCheck} label="Role">
               <Badge variant={ROLE_BADGE[user.role]}>{ROLE_LABELS[user.role]}</Badge>
             </InfoRow>
-            <InfoRow icon={Clock3} label="Last Login">
+            <InfoRow icon={CalendarDays} label="Last Login">
               <span className="tabular-nums">
                 {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never'}
               </span>
@@ -455,6 +670,67 @@ function ProfileContent({ user }: { user: AuthUser }) {
         </div>
       )}
 
+      {/* Profile picture upload modal */}
+      <Modal
+        open={avatarOpen}
+        title={user.avatarUrl ? 'Change Profile Picture' : 'Upload Profile Picture'}
+        onClose={closeAvatarModal}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={closeAvatarModal}
+              disabled={uploadingAvatar}
+              className="btn-secondary w-full sm:w-auto"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={saveAvatar}
+              disabled={uploadingAvatar || !avatarFile}
+              className="btn-primary w-full sm:w-auto"
+            >
+              {uploadingAvatar && <Spinner className="h-4 w-4" />}
+              Save Photo
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-slate-500">
+            Preview your new picture before saving. JPG, PNG or WEBP, up to 2 MB.
+          </p>
+          <div className="flex justify-center rounded-2xl bg-gradient-to-br from-forest-50 to-clay-50 px-4 py-6">
+            {avatarPreview ? (
+              <img
+                src={avatarPreview}
+                alt="New profile picture preview"
+                className="h-32 w-32 rounded-full object-cover shadow-lg ring-4 ring-white sm:h-36 sm:w-36"
+              />
+            ) : (
+              <UserAvatar
+                name={user.name}
+                avatarUrl={user.avatarUrl}
+                className="h-32 w-32 text-4xl sm:h-36 sm:w-36"
+                ringClassName="ring-4 ring-white shadow-lg"
+              />
+            )}
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={chooseAvatarFile}
+              disabled={uploadingAvatar}
+              className={`${OUTLINE_NEUTRAL_BUTTON} w-full sm:w-auto`}
+            >
+              <Camera className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              Choose another image
+            </button>
+          </div>
+        </div>
+      </Modal>
+
       {/* Edit profile modal */}
       <Modal
         open={editOpen}
@@ -504,16 +780,15 @@ function ProfileContent({ user }: { user: AuthUser }) {
           <FormField
             label="Email address"
             htmlFor="edit-email"
-            error={editErrors.email?.message}
-            hint="You will use this email to sign in."
-            required
+            hint="Email is read-only here. Use Change Email to update it securely."
           >
             <input
               id="edit-email"
               type="email"
-              autoComplete="email"
-              className="input"
-              {...registerEdit('email')}
+              value={user.email}
+              readOnly
+              aria-readonly="true"
+              className="input cursor-not-allowed bg-slate-50 text-slate-500"
             />
           </FormField>
           <FormField
@@ -532,6 +807,171 @@ function ProfileContent({ user }: { user: AuthUser }) {
             />
           </FormField>
         </form>
+      </Modal>
+
+      {/* Change email modal (two-step OTP) */}
+      <Modal
+        open={emailChangeOpen}
+        title="Change Email"
+        onClose={closeEmailChangeModal}
+        footer={
+          emailStep === 'NEW_EMAIL' ? (
+            <>
+              <button
+                type="button"
+                onClick={closeEmailChangeModal}
+                disabled={emailBusy}
+                className="btn-secondary w-full sm:w-auto"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="email-change-start-form"
+                disabled={startingEmailChange}
+                className="btn-primary w-full sm:w-auto"
+              >
+                {startingEmailChange && <Spinner className="h-4 w-4" />}
+                Send Code
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={closeEmailChangeModal}
+                disabled={emailBusy}
+                className="btn-secondary w-full sm:w-auto"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="email-change-verify-form"
+                disabled={verifyingEmailChange || otpExpired}
+                className="btn-primary w-full sm:w-auto"
+              >
+                {verifyingEmailChange && <Spinner className="h-4 w-4" />}
+                {emailStep === 'VERIFY_CURRENT' ? 'Verify & Continue' : 'Verify & Update'}
+              </button>
+            </>
+          )
+        }
+      >
+        {emailStep === 'NEW_EMAIL' ? (
+          <form
+            id="email-change-start-form"
+            onSubmit={submitNewEmail}
+            className="space-y-4"
+            noValidate
+          >
+            <p className="text-sm leading-relaxed text-slate-500">
+              Enter your new email address. To keep your account safe, we first send a code to
+              your current email, then a code to the new one.
+            </p>
+            <FormField label="Current email" htmlFor="current-email-readonly">
+              <input
+                id="current-email-readonly"
+                type="email"
+                value={user.email}
+                readOnly
+                className="input cursor-not-allowed bg-slate-50 text-slate-500"
+              />
+            </FormField>
+            <FormField label="New email address" htmlFor="new-email" error={emailError ?? undefined} required>
+              <input
+                id="new-email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@newdomain.com"
+                className="input"
+                value={newEmailInput}
+                onChange={(event) => setNewEmailInput(event.target.value)}
+                disabled={startingEmailChange}
+              />
+            </FormField>
+            <ol className="space-y-1.5 rounded-xl bg-clay-50/50 px-3.5 py-3 text-xs leading-relaxed text-slate-600 ring-1 ring-inset ring-clay-100/80">
+              <li>1. We send a 6-digit code to your current email ({maskEmail(user.email)}).</li>
+              <li>2. We send a second code to your new email.</li>
+              <li>3. Your email changes only after both codes are verified.</li>
+            </ol>
+          </form>
+        ) : (
+          <form id="email-change-verify-form" onSubmit={submitOtp} className="space-y-4" noValidate>
+            <p className="text-sm leading-relaxed text-slate-500">
+              {emailStep === 'VERIFY_CURRENT' ? (
+                <>
+                  Enter the 6-digit code sent to your current email{' '}
+                  <span className="font-semibold text-slate-700">{maskEmail(user.email)}</span>.
+                  This authorizes the change.
+                </>
+              ) : (
+                <>
+                  Enter the 6-digit code sent to your new email{' '}
+                  <span className="font-semibold text-slate-700">{pendingNewEmail}</span>. Your
+                  login email changes after this step.
+                </>
+              )}
+            </p>
+
+            <FormField
+              label="Verification code"
+              htmlFor="email-change-code"
+              error={emailError ?? undefined}
+              hint={
+                otpExpired
+                  ? 'This code has expired. Request a new one.'
+                  : `Code expires in ${formatCountdown(expirySeconds)}.`
+              }
+              required
+            >
+              <input
+                id="email-change-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="••••••"
+                className="input text-center text-lg font-semibold tracking-[0.4em]"
+                value={otpCode}
+                onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                disabled={verifyingEmailChange}
+              />
+            </FormField>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {emailStep === 'VERIFY_CURRENT' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailStep('NEW_EMAIL');
+                    setOtpCode('');
+                    setEmailError(null);
+                  }}
+                  disabled={emailBusy}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-60"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Use a different email
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={resendOtp}
+                disabled={emailBusy || resendSeconds > 0}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-clay-700 transition hover:bg-clay-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${resendingEmailChange ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                {resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : 'Resend code'}
+              </button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       {/* Change password modal */}

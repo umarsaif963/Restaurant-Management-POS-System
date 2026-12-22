@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env.js';
 import routes from './routes/index.js';
+import { UPLOADS_ROOT } from './utils/uploads.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { auditLogger } from './middleware/auditLogger.js';
@@ -32,6 +33,18 @@ app.use(
 
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+
+// Uploaded images (profile pictures) are served read-only at `/api/uploads`
+// without counting against the API rate limit.
+app.use(
+  '/api/uploads',
+  express.static(UPLOADS_ROOT, {
+    maxAge: '7d',
+    immutable: true,
+    index: false,
+    dotfiles: 'deny',
+  }),
+);
 
 app.use(
   '/api',

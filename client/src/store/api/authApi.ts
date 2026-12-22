@@ -3,10 +3,15 @@ import type {
   AuthSessionData,
   AuthUser,
   ChangePasswordInput,
+  EmailChangeDispatch,
+  EmailChangeVerification,
   ForgotPasswordInput,
   LoginInput,
   ResetPasswordInput,
+  ResendEmailChangeOtpInput,
+  StartEmailChangeInput,
   UpdateProfileInput,
+  VerifyEmailChangeInput,
 } from '@restaurant/shared';
 import { apiSlice } from './apiSlice';
 import { disconnectSocket } from '@/services/socket';
@@ -52,6 +57,29 @@ export const authApi = apiSlice.injectEndpoints({
       transformResponse: (response: ApiResponse<AuthSessionData>) => response.data!.user,
       invalidatesTags: [{ type: 'Me' }],
     }),
+    uploadAvatar: build.mutation<AuthUser, File>({
+      query: (file) => ({
+        url: '/v1/auth/me/avatar',
+        method: 'POST',
+        data: file,
+        headers: { 'Content-Type': file.type },
+      }),
+      transformResponse: (response: ApiResponse<AuthSessionData>) => response.data!.user,
+      invalidatesTags: [{ type: 'Me' }],
+    }),
+    startEmailChange: build.mutation<EmailChangeDispatch, StartEmailChangeInput>({
+      query: (body) => ({ url: '/v1/auth/email-change/request', method: 'POST', data: body }),
+      transformResponse: (response: ApiResponse<EmailChangeDispatch>) => response.data!,
+    }),
+    verifyEmailChange: build.mutation<EmailChangeVerification, VerifyEmailChangeInput>({
+      query: (body) => ({ url: '/v1/auth/email-change/verify', method: 'POST', data: body }),
+      transformResponse: (response: ApiResponse<EmailChangeVerification>) => response.data!,
+      invalidatesTags: [{ type: 'Me' }],
+    }),
+    resendEmailChangeOtp: build.mutation<EmailChangeDispatch, ResendEmailChangeOtpInput>({
+      query: (body) => ({ url: '/v1/auth/email-change/resend', method: 'POST', data: body }),
+      transformResponse: (response: ApiResponse<EmailChangeDispatch>) => response.data!,
+    }),
     changePassword: build.mutation<MessageData, ChangePasswordInput>({
       query: (body) => ({ url: '/v1/auth/change-password', method: 'POST', data: body }),
       transformResponse: (response: ApiResponse<never>) => ({
@@ -76,6 +104,10 @@ export const authApi = apiSlice.injectEndpoints({
 export const {
   useGetMeQuery,
   useUpdateProfileMutation,
+  useUploadAvatarMutation,
+  useStartEmailChangeMutation,
+  useVerifyEmailChangeMutation,
+  useResendEmailChangeOtpMutation,
   useLoginMutation,
   useLogoutMutation,
   useChangePasswordMutation,

@@ -27,10 +27,24 @@ export const changePasswordSchema = z.object({
 export const updateProfileSchema = z
   .object({
     name: nameSchema.optional(),
-    email: emailSchema.optional(),
     phone: optionalPhoneSchema.nullable(),
   })
-  .refine(
-    (data) => data.name !== undefined || data.email !== undefined || data.phone !== undefined,
-    { message: 'Provide at least one field to update' },
-  );
+  .strict()
+  .refine((data) => data.name !== undefined || data.phone !== undefined, {
+    message: 'Provide at least one field to update',
+  });
+
+export const startEmailChangeSchema = z.object({
+  newEmail: emailSchema,
+});
+
+export const verifyEmailChangeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit code from your email'),
+});
+
+export const resendEmailChangeSchema = z.object({
+  step: z.enum(['VERIFY_CURRENT', 'VERIFY_NEW']),
+});

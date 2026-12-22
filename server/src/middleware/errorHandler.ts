@@ -22,6 +22,11 @@ export function errorHandler(
     return;
   }
 
+  if (bodyParserErr.type === 'entity.too.large') {
+    res.status(413).json({ success: false, message: 'Image is too large. Maximum size is 2 MB.' });
+    return;
+  }
+
   if (err instanceof ApiError) {
     const body: { success: boolean; message: string; errors?: unknown[] } = {
       success: false,

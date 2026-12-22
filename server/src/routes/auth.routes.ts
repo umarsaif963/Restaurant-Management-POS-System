@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import express, { Router, type RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 import { authenticate } from '../middleware/authenticate.js';
 import { validate } from '../middleware/validate.js';
@@ -35,6 +35,23 @@ const resetLimiter = rateLimit({
   handler: rateLimitHandler,
 });
 
+// Extra guard for the authenticated email-change OTP steps (per IP).
+const emailChangeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimitHandler,
+});
+
+const avatarLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimitHandler,
+});
+
 router.post(
   '/login',
   loginLimiter,
@@ -53,6 +70,41 @@ router.patch(
   authenticate(),
   validate({ body: authSchemas.updateProfileSchema }),
   authController.updateProfile,
+);
+
+router.post(
+  '/me/avatar',
+  authenticate(),
+  avatarLimiter,
+  express.raw({
+    type: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'],
+    limit: '2mb',
+  }),
+  authController.uploadAvatar,
+);
+
+router.post(
+  '/email-change/request',
+  authenticate(),
+  emailChangeLimiter,
+  validate({ body: authSchemas.startEmailChangeSchema }),
+  authController.startEmailChange,
+);
+
+router.post(
+  '/email-change/verify',
+  authenticate(),
+  emailChangeLimiter,
+  validate({ body: authSchemas.verifyEmailChangeSchema }),
+  authController.verifyEmailChange,
+);
+
+router.post(
+  '/email-change/resend',
+  authenticate(),
+  emailChangeLimiter,
+  validate({ body: authSchemas.resendEmailChangeSchema }),
+  authController.resendEmailChangeOtp,
 );
 
 router.post(

@@ -139,6 +139,8 @@ export interface AuthUser {
   name: string;
   email: string;
   phone: string | null;
+  /** Public URL of the uploaded profile picture, or `null` for the default avatar. */
+  avatarUrl: string | null;
   role: UserRole;
   status: UserStatus;
   /** `null` only for the platform super admin, who is not tied to a venue. */

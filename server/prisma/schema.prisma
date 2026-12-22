@@ -120,6 +120,7 @@ model User {
   acceptedKitchenOrders KitchenOrder[]       @relation("KitchenAcceptor")
   takenOrders           Order[]              @relation("OrderTaker")
   passwordResetTokens   PasswordResetToken[]
+  emailChangeRequests   EmailChangeRequest[]
   receivedPayments      Payment[]            @relation("PaymentReceiver")
   createdReservations   Reservation[]        @relation("ReservationCreator")
   sessions              Session[]
@@ -150,6 +151,35 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// A two-step email change: the user proves control of the current login
+/// email first, then of the new email. Only keyed HMAC hashes of the codes are
+/// stored. The login email changes only after both steps succeed.
+model EmailChangeRequest {
+  id                    String    @id @default(cuid())
+  userId                String
+  currentEmail          String
+  newEmail              String
+  /// Code sent to the current email (step 1).
+  currentCodeHash       String
+  currentExpiresAt      DateTime
+  currentLastSentAt     DateTime  @default(now())
+  currentAttempts       Int       @default(0)
+  currentVerifiedAt     DateTime?
+  /// Code sent to the new email (step 2), created after step 1 succeeds.
+  newCodeHash           String?
+  newExpiresAt          DateTime?
+  newLastSentAt         DateTime?
+  newAttempts           Int       @default(0)
+  /// Set once the change completed; the record is then single-use.
+  consumedAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([consumedAt])
 }
 
 model PasswordResetToken {
