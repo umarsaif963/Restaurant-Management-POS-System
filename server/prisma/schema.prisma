@@ -70,6 +70,28 @@ model RestaurantSettings {
   openingHours               Json?
   showTaxOnReceipt           Boolean    @default(true)
   showServiceChargeOnReceipt Boolean    @default(true)
+  timezone                   String     @default("UTC")
+  dateFormat                 String     @default("MM/DD/YYYY")
+  timeFormat                 String     @default("12h")
+  taxEnabled                 Boolean    @default(true)
+  taxInclusive               Boolean    @default(false)
+  serviceChargeEnabled       Boolean    @default(true)
+  serviceChargeDineIn        Boolean    @default(true)
+  serviceChargeTakeaway      Boolean    @default(false)
+  serviceChargeDelivery      Boolean    @default(false)
+  orderTypeDineIn            Boolean    @default(true)
+  orderTypeTakeaway          Boolean    @default(true)
+  orderTypeDelivery          Boolean    @default(true)
+  defaultOrderType           OrderType  @default(DINE_IN)
+  cancellationEnabled        Boolean    @default(true)
+  cancellationPolicy         String     @default("PERMISSION")
+  discountEnabled            Boolean    @default(true)
+  maxDiscountPercent         Decimal?   @db.Decimal(5, 2)
+  showLogoOnReceipt          Boolean    @default(true)
+  showCustomerOnReceipt      Boolean    @default(true)
+  showOrderNumberOnReceipt   Boolean    @default(true)
+  receiptPaperSize           String     @default("80mm")
+  autoPrintReceipt           Boolean    @default(true)
   createdAt                  DateTime   @default(now())
   updatedAt                  DateTime   @updatedAt
   restaurant                 Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
@@ -95,6 +117,12 @@ model Role {
   @@index([restaurantId])
 }
 
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
 model User {
   id                    String               @id @default(cuid())
   name                  String
@@ -113,6 +141,7 @@ model User {
   extraPermissions      Permission[]         @default([])
   restrictedPermissions Permission[]         @default([])
   mustChangePassword    Boolean              @default(false)
+  themePreference       ThemePreference      @default(SYSTEM)
   invitedById           String?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt

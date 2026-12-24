@@ -290,12 +290,11 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        // Every signed-in user can open their own Privacy & Security and
+        // Appearance sections. Restaurant-wide sections stay gated inside the
+        // page (and by the settings API) on SETTINGS_READ.
         path: 'settings',
-        element: (
-          <PermissionGuard permissions={['SETTINGS_READ']}>
-            <SettingsPage />
-          </PermissionGuard>
-        ),
+        element: <SettingsPage />,
       },
     ],
   },

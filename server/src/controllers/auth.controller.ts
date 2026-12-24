@@ -9,6 +9,7 @@ import type {
   ResetPasswordInput,
   ResendEmailChangeOtpInput,
   StartEmailChangeInput,
+  UpdatePreferencesInput,
   UpdateProfileInput,
   VerifyEmailChangeInput,
 } from '@restaurant/shared';
@@ -60,6 +61,15 @@ export const updateProfile = asyncHandler(async (req: Request, res: Response) =>
     phone: body.phone,
   });
   res.status(200).json({ success: true, message: 'Profile updated', data: { user } });
+});
+
+export const updatePreferences = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validatedBody as UpdatePreferencesInput;
+  const user = await authService.updatePreferences({
+    userId: req.authenticated!.userId,
+    themePreference: body.themePreference,
+  });
+  res.status(200).json({ success: true, message: 'Preferences updated', data: { user } });
 });
 
 export const uploadAvatar = asyncHandler(async (req: Request, res: Response) => {

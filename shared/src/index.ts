@@ -3,7 +3,7 @@
  * Imported by both the Express server and the React client.
  */
 
-import type { AuthUser } from './tenant.js';
+import type { AuthUser, ThemePreference } from './tenant.js';
 
 export {
   CURRENCIES,
@@ -103,6 +103,8 @@ export {
 } from './permissions.js';
 
 export {
+  THEME_PREFERENCES,
+  type ThemePreference,
   RESTAURANT_STATUSES,
   SUBSCRIPTION_PLANS,
   SUBSCRIPTION_PLAN_CATALOG,
@@ -167,6 +169,10 @@ export interface ChangePasswordInput {
 export interface UpdateProfileInput {
   name?: string;
   phone?: string | null;
+}
+
+export interface UpdatePreferencesInput {
+  themePreference: ThemePreference;
 }
 
 export type EmailChangeStep = 'VERIFY_CURRENT' | 'VERIFY_NEW';
@@ -267,6 +273,87 @@ export interface ListTablesQuery {
 
 // ---- Settings ------------------------------------------------
 
+export const DATE_FORMATS = ['MM/DD/YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD'] as const;
+export type DateFormat = (typeof DATE_FORMATS)[number];
+
+export const TIME_FORMATS = ['12h', '24h'] as const;
+export type TimeFormat = (typeof TIME_FORMATS)[number];
+
+export const RECEIPT_PAPER_SIZES = ['58mm', '80mm', 'A4'] as const;
+export type ReceiptPaperSize = (typeof RECEIPT_PAPER_SIZES)[number];
+
+export const CANCELLATION_POLICIES = ['PERMISSION', 'MANAGERS_ONLY'] as const;
+export type CancellationPolicy = (typeof CANCELLATION_POLICIES)[number];
+
+export const WEEKDAYS = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+export interface OpeningShift {
+  /** Local opening time in 24-hour `HH:mm` format. */
+  open: string;
+  /** Local closing time in 24-hour `HH:mm` format. `00:00` means midnight. */
+  close: string;
+}
+
+export interface OpeningDay {
+  /** False means the restaurant is closed all day. */
+  enabled: boolean;
+  shifts: OpeningShift[];
+}
+
+export interface OpeningHoursConfig {
+  days: Record<Weekday, OpeningDay>;
+  /** Overrides the weekly schedule while the restaurant is closed for a break. */
+  temporarilyClosed: boolean;
+}
+
+/** Fallback list used when the runtime does not expose all IANA zones. */
+export const COMMON_TIMEZONES = [
+  'UTC',
+  'Asia/Karachi',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Riyadh',
+  'Asia/Singapore',
+  'Europe/London',
+  'Europe/Paris',
+  'America/New_York',
+  'America/Los_Angeles',
+  'Australia/Sydney',
+] as const;
+
+export function isValidTimeZone(value: string): boolean {
+  if (!value || value.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value }).format(new Date());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listTimeZones(): string[] {
+  try {
+    const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
+    const zones = intl.supportedValuesOf?.('timeZone') ?? [];
+    if (zones.length > 0) {
+      const unique = new Set<string>(['UTC', ...zones]);
+      return [...unique].sort((a, b) => a.localeCompare(b));
+    }
+  } catch {
+    // Use the fallback list below.
+  }
+  return [...COMMON_TIMEZONES];
+}
+
 export interface RestaurantProfile {
   id: string;
   name: string;
@@ -289,9 +376,35 @@ export interface RestaurantSettingsProfile {
   receiptFooter: string | null;
   orderNumberPrefix: string;
   orderNumberStart: number;
-  openingHours: Record<string, string> | null;
+  openingHours: OpeningHoursConfig | null;
   showTaxOnReceipt: boolean;
   showServiceChargeOnReceipt: boolean;
+  // General preferences
+  timezone: string;
+  dateFormat: DateFormat;
+  timeFormat: TimeFormat;
+  // Tax & pricing
+  taxEnabled: boolean;
+  taxInclusive: boolean;
+  serviceChargeEnabled: boolean;
+  serviceChargeDineIn: boolean;
+  serviceChargeTakeaway: boolean;
+  serviceChargeDelivery: boolean;
+  // Orders
+  orderTypeDineIn: boolean;
+  orderTypeTakeaway: boolean;
+  orderTypeDelivery: boolean;
+  defaultOrderType: OrderType;
+  cancellationEnabled: boolean;
+  cancellationPolicy: CancellationPolicy;
+  discountEnabled: boolean;
+  maxDiscountPercent: string | null;
+  // Receipts
+  showLogoOnReceipt: boolean;
+  showCustomerOnReceipt: boolean;
+  showOrderNumberOnReceipt: boolean;
+  receiptPaperSize: ReceiptPaperSize;
+  autoPrintReceipt: boolean;
 }
 
 export interface SettingsView {
@@ -319,7 +432,29 @@ export interface UpdateRestaurantSettingsInput {
   orderNumberPrefix?: string;
   showTaxOnReceipt?: boolean;
   showServiceChargeOnReceipt?: boolean;
-  openingHours?: Record<string, string> | null;
+  openingHours?: OpeningHoursConfig | null;
+  timezone?: string;
+  dateFormat?: DateFormat;
+  timeFormat?: TimeFormat;
+  taxEnabled?: boolean;
+  taxInclusive?: boolean;
+  serviceChargeEnabled?: boolean;
+  serviceChargeDineIn?: boolean;
+  serviceChargeTakeaway?: boolean;
+  serviceChargeDelivery?: boolean;
+  orderTypeDineIn?: boolean;
+  orderTypeTakeaway?: boolean;
+  orderTypeDelivery?: boolean;
+  defaultOrderType?: OrderType;
+  cancellationEnabled?: boolean;
+  cancellationPolicy?: CancellationPolicy;
+  discountEnabled?: boolean;
+  maxDiscountPercent?: string | null;
+  showLogoOnReceipt?: boolean;
+  showCustomerOnReceipt?: boolean;
+  showOrderNumberOnReceipt?: boolean;
+  receiptPaperSize?: ReceiptPaperSize;
+  autoPrintReceipt?: boolean;
 }
 
 export interface UpdateSettingsInput {
@@ -673,11 +808,22 @@ export interface ReceiptView {
   restaurantAddress: string | null;
   restaurantPhone: string | null;
   restaurantEmail: string | null;
+  restaurantLogoUrl: string | null;
   currency: string;
   receiptHeader: string | null;
   receiptFooter: string | null;
   showTaxOnReceipt: boolean;
   showServiceChargeOnReceipt: boolean;
+  showLogoOnReceipt: boolean;
+  showCustomerOnReceipt: boolean;
+  showOrderNumberOnReceipt: boolean;
+  receiptPaperSize: ReceiptPaperSize;
+  autoPrintReceipt: boolean;
+  taxEnabled: boolean;
+  taxInclusive: boolean;
+  timezone: string;
+  dateFormat: DateFormat;
+  timeFormat: TimeFormat;
   serviceChargePct: string;
   taxPercentage: string;
   payments: PaymentProfile[];
@@ -859,6 +1005,18 @@ export interface InventoryItemProfile {
   health: StockHealth;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Tenant-wide inventory counts, computed with the same health rule as each item. */
+export interface InventorySummary {
+  total: number;
+  inStock: number;
+  lowStock: number;
+  outOfStock: number;
+}
+
+export interface InventoryItemsPage extends Paginated<InventoryItemProfile> {
+  summary?: InventorySummary;
 }
 
 /**

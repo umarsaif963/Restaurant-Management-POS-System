@@ -15,4 +15,14 @@ function percentOf(amountCents: number, percent: string | number): number {
   return Math.round((amountCents * pts) / 10_000);
 }
 
-export { toCents, fromCents, percentOf };
+/**
+ * Tax portion already contained in a tax-inclusive amount. For a gross amount
+ * `A` and rate `p%`, the included tax is `A * p / (100 + p)`.
+ */
+function taxIncludedIn(amountCents: number, percent: string | number): number {
+  const pts = Math.round(parseFloat(String(percent)) * 100);
+  if (!Number.isFinite(pts) || pts <= 0) return 0;
+  return Math.round((amountCents * pts) / (10_000 + pts));
+}
+
+export { toCents, fromCents, percentOf, taxIncludedIn };

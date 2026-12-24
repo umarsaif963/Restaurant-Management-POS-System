@@ -1,24 +1,14 @@
-import { useMemo, useState } from 'react';
-import {
-  CookingPot,
-  Minus,
-  Plus,
-  Search,
-  ShoppingCart,
-  Trash2,
-  User as UserIcon,
-  X,
-} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CookingPot, Minus, Plus, Trash2, X } from 'lucide-react';
 import type {
   CreateOrderInput,
   MenuItemProfile,
   OrderAddOnSnapshot,
   OrderType,
+  RestaurantSettingsProfile,
   RestaurantTableProfile,
 } from '@restaurant/shared';
-import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { Badge } from '@/components/ui/Badge';
 import { ItemPickModal, type PickedLine } from '@/components/orders/ItemPickModal';
 import { useListTablesQuery } from '@/store/api/tableApi';
 import { useListCustomersQuery } from '@/store/api/customerApi';
@@ -27,9 +17,9 @@ import { useGetSettingsQuery } from '@/store/api/settingsApi';
 import { useListCategoriesQuery, useListItemsQuery } from '@/store/api/menuApi';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useToast } from '@/hooks/useToast';
-import { ORDER_TYPE_BADGE, ORDER_TYPE_LABELS } from '@/constants/order';
+import { ORDER_TYPE_LABELS } from '@/constants/order';
 import { useCurrency } from '@/hooks/useCurrency';
-import { fromCents, percentOf, toCents } from '@/utils/money';
+import { fromCents, percentOf, taxIncludedIn, toCents } from '@/utils/money';
 import {
   describeCartLimit,
   evaluateCartAvailability,
@@ -56,8 +46,24 @@ interface CartLine {
 
 const ORDER_TYPES: OrderType[] = ['DINE_IN', 'TAKEAWAY', 'DELIVERY'];
 const CATEGORY_PAGE_SIZE = 60;
+
+function isOrderTypeEnabled(settings: RestaurantSettingsProfile, type: OrderType): boolean {
+  if (type === 'DINE_IN') return settings.orderTypeDineIn;
+  if (type === 'TAKEAWAY') return settings.orderTypeTakeaway;
+  return settings.orderTypeDelivery;
+}
+
+function serviceChargeApplies(settings: RestaurantSettingsProfile | undefined, type: OrderType): boolean {
+  if (!settings || !settings.serviceChargeEnabled) return false;
+  if (type === 'DINE_IN') return settings.serviceChargeDineIn;
+  if (type === 'TAKEAWAY') return settings.serviceChargeTakeaway;
+  return settings.serviceChargeDelivery;
+}
 /** Hard ceiling on a single cart line, independent of recipe stock. */
 const MAX_LINE_QUANTITY = 99;
+
+const DARK_INPUT =
+  'h-[46px] w-full rounded-xl border border-white/10 bg-white/[0.06] px-4 text-[12px] leading-5 text-white outline-none transition placeholder:text-white/40 hover:border-white/20 focus:border-clay-400 focus:bg-white/[0.08] focus:ring-2 focus:ring-clay-400/25';
 
 export function POSPage() {
   const toast = useToast();
@@ -70,15 +76,25 @@ export function POSPage() {
   const [createOrder, { isLoading: placing }] = useCreateOrderMutation();
 
   const [orderType, setOrderType] = useState<OrderType>('DINE_IN');
+  const orderTypeInitialized = useRef(false);
   const [tableId, setTableId] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [customerQuery, setCustomerQuery] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [search, setSearch] = useState('');
   const [notes, setNotes] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [picking, setPicking] = useState<MenuItemProfile | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const customerFieldRef = useRef<HTMLDivElement>(null);
+  const [dropdownRect, setDropdownRect] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+  } | null>(null);
 
   const debouncedSearch = useDebounce(search, 250);
 
@@ -106,6 +122,28 @@ export function POSPage() {
   const selectedTable = tables?.find((table) => table.id === tableId);
   const selectedCustomer = customers?.items.find((customer) => customer.id === customerId);
 
+  const enabledOrderTypes = useMemo<OrderType[]>(() => {
+    const saved = settings?.settings;
+    if (!saved) return ORDER_TYPES;
+    const list = ORDER_TYPES.filter((type) => isOrderTypeEnabled(saved, type));
+    return list.length > 0 ? list : ORDER_TYPES;
+  }, [settings]);
+
+  // Start with the restaurant's default order type. If an order type is turned
+  // off in settings while the POS is open, fall back to the first enabled one.
+  useEffect(() => {
+    const saved = settings?.settings;
+    if (!saved) return;
+    const list = ORDER_TYPES.filter((type) => isOrderTypeEnabled(saved, type));
+    if (list.length === 0) return;
+    if (!orderTypeInitialized.current) {
+      orderTypeInitialized.current = true;
+      setOrderType(list.includes(saved.defaultOrderType) ? saved.defaultOrderType : list[0]);
+      return;
+    }
+    if (!list.includes(orderType)) setOrderType(list[0]);
+  }, [settings, orderType]);
+
   // Menu items already carry their recipe-derived stock ceiling from the
   // server, so availability needs no extra request. Only the cart's own claims
   // have to be subtracted, and that is pure arithmetic over cached data.
@@ -121,6 +159,14 @@ export function POSPage() {
     }
     return map;
   }, [items?.items, cart, itemsById]);
+
+  const cartCountByItem = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const line of cart) {
+      map.set(line.menuItemId, (map.get(line.menuItemId) ?? 0) + line.quantity);
+    }
+    return map;
+  }, [cart]);
 
   const uncapped: CartAvailability = { remaining: null, limitedBy: null, usage: new Map() };
   const availabilityFor = (menuItemId: string): CartAvailability =>
@@ -171,8 +217,7 @@ export function POSPage() {
       }
       toast.error(
         'Quantity reduced',
-        `Only ${remaining} more ${item.name} can be made${
-          limitedBy ? `, limited by ${limitedBy.name}` : ''
+        `Only ${remaining} more ${item.name} can be made${limitedBy ? `, limited by ${limitedBy.name}` : ''
         }.`,
       );
       quantity = remaining;
@@ -237,9 +282,9 @@ export function POSPage() {
         .map((candidate) =>
           candidate.key === key
             ? {
-                ...candidate,
-                quantity: Math.min(MAX_LINE_QUANTITY, Math.max(1, candidate.quantity + delta)),
-              }
+              ...candidate,
+              quantity: Math.min(MAX_LINE_QUANTITY, Math.max(1, candidate.quantity + delta)),
+            }
             : candidate,
         )
         .filter((candidate) => candidate.quantity >= 1);
@@ -253,29 +298,72 @@ export function POSPage() {
   const clearCustomer = () => {
     setCustomerId(null);
     setCustomerQuery('');
+    setPhone('');
+    setAddress('');
   };
+
+  const handlePhoneChange = (value: string) => {
+    setPhone(value);
+    const needle = value.replace(/\D/g, '');
+    if (needle.length < 7) return;
+    const match = (customers?.items ?? []).find(
+      (customer) => (customer.phone ?? '').replace(/\D/g, '') === needle,
+    );
+    if (!match) return;
+    setCustomerId(match.id);
+    setCustomerQuery(match.name);
+    setAddress((current) => (current.trim() ? current : (match.address ?? '')));
+  };
+
+  const pricing = settings?.settings;
 
   const totals = useMemo(() => {
     let subtotal = 0;
     let tax = 0;
+    const taxEnabled = pricing?.taxEnabled !== false;
     for (const line of cart) {
       const unit =
         toCents(line.basePrice) +
         toCents(line.priceAdjustment) +
         line.addOns.reduce((sum, addOn) => sum + toCents(addOn.price), 0);
-      subtotal += unit * line.quantity;
-      tax += percentOf(unit * line.quantity, line.taxRate);
+      const lineTotal = unit * line.quantity;
+      subtotal += lineTotal;
+      if (taxEnabled) {
+        const itemRate = parseFloat(line.taxRate);
+        const rate = itemRate > 0 ? line.taxRate : (pricing?.taxPercentage ?? '0');
+        tax += pricing?.taxInclusive
+          ? taxIncludedIn(lineTotal, rate)
+          : percentOf(lineTotal, rate);
+      }
     }
-    const serviceChargePct =
-      orderType === 'DINE_IN' ? (settings?.settings.serviceChargePct ?? '0') : '0';
+    const serviceChargePct = serviceChargeApplies(pricing, orderType)
+      ? (pricing?.serviceChargePct ?? '0')
+      : '0';
     const service = percentOf(subtotal, serviceChargePct);
-    return { subtotal, tax, service, total: subtotal + tax + service };
-  }, [cart, orderType, settings?.settings.serviceChargePct]);
+    const total =
+      subtotal + (taxEnabled && !pricing?.taxInclusive ? tax : 0) + service;
+    return { subtotal, tax, service, total };
+  }, [cart, orderType, pricing]);
+
+  const taxLabel = useMemo(() => {
+    let label = 'Tax';
+    if (cart.length > 0) {
+      const first = cart[0].taxRate;
+      if (cart.every((line) => line.taxRate === first)) {
+        const effective = parseFloat(first) > 0 ? first : (pricing?.taxPercentage ?? '0');
+        const numeric = parseFloat(effective);
+        if (Number.isFinite(numeric)) label = `Tax (${numeric}%)`;
+      }
+    } else if (pricing && parseFloat(pricing.taxPercentage) > 0) {
+      label = `Tax (${parseFloat(pricing.taxPercentage)}%)`;
+    }
+    return pricing?.taxInclusive ? label.replace('Tax', 'Tax (included)') : label;
+  }, [cart, pricing]);
 
   /**
    * Phones cannot show the menu and the running order side by side, so the
    * order lives in a full-height sheet driven by the fixed summary bar below.
-   * From `lg` up that sheet is never used and the sidebar layout takes over.
+   * From `lg` up that sheet is never used and the two-column layout takes over.
    */
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
 
@@ -312,7 +400,7 @@ export function POSPage() {
       setCart([]);
       setNotes('');
       setTableId(null);
-      setCustomerId(null);
+      clearCustomer();
       setCartOpen(false);
     } catch (error) {
       toast.error(
@@ -322,40 +410,330 @@ export function POSPage() {
     }
   }
 
-  const serviceChargePct =
-    orderType === 'DINE_IN' ? (settings?.settings.serviceChargePct ?? '0') : '0';
+  const serviceChargePct = serviceChargeApplies(pricing, orderType)
+    ? (pricing?.serviceChargePct ?? '0')
+    : '0';
+
+  const showCustomerMatches =
+    !selectedCustomer && customerQuery.trim() !== '' && matches.length > 0;
+
+  // The customer suggestions use fixed positioning so they are not clipped
+  // when the top controls scroll on short screens.
+  useEffect(() => {
+    if (!showCustomerMatches) {
+      setDropdownRect(null);
+      return;
+    }
+    const update = () => {
+      const rect = customerFieldRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      if (spaceBelow < 200 && rect.top > 220) {
+        setDropdownRect({
+          bottom: window.innerHeight - rect.top + 8,
+          left: rect.left,
+          width: rect.width,
+        });
+      } else {
+        setDropdownRect({
+          top: rect.bottom + 8,
+          left: rect.left,
+          width: rect.width,
+        });
+      }
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [showCustomerMatches]);
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="min-w-0 flex-1 space-y-4 pb-20 lg:pb-0">
-        <Card>
-          <div className="space-y-3">
-            <div>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Order type
-              </h2>
-              <div className="flex flex-wrap gap-2">
-                {ORDER_TYPES.map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    className={orderType === type ? 'chip chip-active' : 'chip'}
-                    onClick={() => setOrderType(type)}
-                  >
-                    {ORDER_TYPE_LABELS[type]}
-                  </button>
-                ))}
-              </div>
+    <div className="-mx-4 -my-5 flex min-h-0 flex-col md:-mx-6 md:-my-6 lg:-mx-8 lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden">
+      {/* Warm menu catalog */}
+      <section
+        aria-label="Menu"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-paper px-5 pb-24 pt-5 sm:px-7 sm:pt-6 lg:h-full lg:px-8 lg:pb-8 lg:pt-7"
+      >
+        <input
+          type="search"
+          className="h-12 w-full rounded-2xl border border-forest-900/10 bg-cream px-4 text-[13px] leading-5 text-forest-950 shadow-[0_1px_2px_rgba(31,58,48,0.04)] outline-none transition placeholder:text-slate-400 hover:border-forest-900/20 focus:border-clay-400 focus:ring-2 focus:ring-clay-400/20"
+          placeholder="Search menu"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          aria-label="Search menu items"
+        />
+
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            className={[
+              'shrink-0 rounded-xl border px-3 py-2 text-xs leading-[19px] font-semibold transition',
+              categoryId === ''
+                ? 'border-clay-600 bg-clay-600 text-white shadow-sm'
+                : 'border-forest-900/10 bg-cream text-forest-900 hover:border-clay-300 hover:text-clay-700',
+            ].join(' ')}
+            onClick={() => setCategoryId('')}
+          >
+            All
+          </button>
+          {(categories ?? []).map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              className={[
+                'shrink-0 rounded-xl border px-3 py-2 text-xs leading-[19px] font-semibold transition',
+                categoryId === category.id
+                  ? 'border-clay-600 bg-clay-600 text-white shadow-sm'
+                  : 'border-forest-900/10 bg-cream text-forest-900 hover:border-clay-300 hover:text-clay-700',
+              ].join(' ')}
+              onClick={() => setCategoryId(category.id)}
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5">
+          {isFetching && cart.length === 0 && picking === null ? (
+            <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4 xl:gap-3">
+              {Array.from({ length: 12 }).map((_, index) => (
+                <Skeleton key={index} className="h-[100px] rounded-2xl sm:h-[108px]" />
+              ))}
             </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4 xl:gap-3">
+              {(items?.items ?? []).map((item) => {
+                const hasVariations = item.variations.length > 0;
+                const hasOptions = hasVariations || item.addOns.length > 0;
+                if (!item.available) {
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex min-h-[100px] flex-col rounded-2xl border border-forest-900/10 bg-cream/50 p-3 text-left sm:min-h-[108px] sm:p-3.5 xl:px-3"
+                    >
+                      <p className="text-sm font-bold leading-snug tracking-tight text-slate-400 md:text-[15px]">
+                        {item.name}
+                      </p>
+                      <p className="mt-auto pt-4 text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-400">
+                        Unavailable
+                      </p>
+                    </div>
+                  );
+                }
+                const stock = availabilityFor(item.id);
+                const soldOut = stock.remaining === 0;
+                const inCartCount = cartCountByItem.get(item.id) ?? 0;
+                const inCart = inCartCount > 0;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={stock.limitedBy ? `Limited by ${stock.limitedBy.name}` : undefined}
+                    className={[
+                      'flex min-h-[100px] flex-col rounded-2xl border bg-cream p-3 text-left transition active:scale-[0.99] sm:min-h-[108px] sm:p-3.5 xl:px-3',
+                      soldOut
+                        ? 'border-forest-900/10 bg-cream/60'
+                        : inCart
+                          ? 'border-clay-500 shadow-[0_2px_10px_-4px_rgba(198,93,45,0.35)]'
+                          : 'border-forest-900/10 shadow-[0_1px_2px_rgba(31,58,48,0.05)] hover:-translate-y-0.5 hover:border-clay-300 hover:shadow-lifted',
+                    ].join(' ')}
+                    onClick={() =>
+                      hasOptions
+                        ? setPicking(item)
+                        : addLine({ menuItemId: item.id, quantity: 1, addOnIds: [] })
+                    }
+                  >
+                    <p
+                      className={`text-sm font-bold leading-snug tracking-tight md:text-[15px] ${soldOut ? 'text-slate-400' : 'text-forest-950'
+                        }`}
+                    >
+                      {item.name}
+                    </p>
+                    <div className="mt-auto flex items-end justify-between gap-1.5 pt-4 sm:gap-2">
+                      {soldOut ? (
+                        <span className="text-[11px] leading-4 font-semibold uppercase tracking-wide text-red-600">
+                          Out of stock
+                        </span>
+                      ) : (
+                        <span className="text-xs font-bold leading-5 text-clay-600 sm:text-[13px]">
+                          {hasVariations ? 'Choose size' : formatMoney(item.price)}
+                        </span>
+                      )}
+                      {!soldOut && inCart ? (
+                        <span className="shrink-0 text-[11px] leading-4 font-bold text-forest-600">
+                          × {inCartCount}
+                        </span>
+                      ) : !soldOut && stock.remaining !== null ? (
+                        <span className="shrink-0 text-[11px] leading-4 font-bold text-clay-700 sm:text-xs">
+                          {stock.remaining} left
+                        </span>
+                      ) : null}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {!isFetching && (items?.items.length ?? 0) === 0 && (
+            <p className="py-10 text-center text-[13px] leading-5 text-slate-400">No menu items match.</p>
+          )}
+        </div>
+      </section>
+
+      {/* Dark current order panel */}
+      <aside
+        className={[
+          'theme-panel flex min-h-0 flex-col overflow-hidden bg-forest-900 text-white',
+          cartOpen ? 'fixed inset-0 z-40' : 'hidden lg:flex',
+          'lg:static lg:z-auto lg:flex lg:h-full lg:w-[34%] lg:min-w-[330px] lg:max-w-[460px] lg:shrink-0',
+        ].join(' ')}
+        role={cartOpen ? 'dialog' : undefined}
+        aria-modal={cartOpen ? true : undefined}
+        aria-label="Current order"
+      >
+        <div className="min-h-0 shrink overflow-y-auto overflow-x-hidden px-6 pt-6 scrollbar-forest lg:px-7 lg:pt-7">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[20px] font-bold leading-7 tracking-tight text-white">Current order</h2>
+            {cartOpen && (
+              <button
+                type="button"
+                onClick={() => setCartOpen(false)}
+                className="-mr-2 rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden"
+                aria-label="Close current order"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+
+          <div
+            className={`mt-5 grid gap-2.5 ${enabledOrderTypes.length === 1 ? 'grid-cols-1' : enabledOrderTypes.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}
+            role="group"
+            aria-label="Order type"
+          >
+            {enabledOrderTypes.map((type) => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={orderType === type}
+                className={[
+                  'rounded-xl border px-2 py-3 text-[12px] leading-5 font-bold tracking-tight transition',
+                  orderType === type
+                    ? 'border-clay-600 bg-clay-600 text-white shadow-sm shadow-forest-950/30'
+                    : 'border-white/10 bg-white/[0.04] text-white/90 hover:border-white/20 hover:bg-white/[0.08]',
+                ].join(' ')}
+                onClick={() => {
+                  setOrderType(type);
+                  if (type !== 'DELIVERY') clearCustomer();
+                }}
+              >
+                {ORDER_TYPE_LABELS[type]}
+              </button>
+            ))}
+          </div>
+
+          <div className={orderType === 'TAKEAWAY' ? 'hidden' : 'mt-5 space-y-3'}>
+            {orderType === 'DELIVERY' && (
+            <div ref={customerFieldRef} className="relative">
+              <input
+                type="search"
+                className={`${DARK_INPUT} ${selectedCustomer ? 'pr-20' : ''}`}
+                placeholder="Search customers"
+                value={selectedCustomer ? selectedCustomer.name : customerQuery}
+                onChange={(event) => {
+                  setCustomerQuery(event.target.value);
+                  setCustomerId(null);
+                }}
+                aria-label="Search customers"
+              />
+              {selectedCustomer && (
+                <button
+                  type="button"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1.5 text-[10px] leading-4 font-semibold text-clay-200 transition hover:bg-white/10 hover:text-white"
+                  onClick={clearCustomer}
+                >
+                  Clear
+                </button>
+              )}
+              {showCustomerMatches && dropdownRect && (
+                <ul
+                  className="theme-panel fixed z-50 max-h-56 overflow-y-auto overflow-x-hidden rounded-xl border border-white/10 bg-forest-800 p-1 shadow-pop scrollbar-forest"
+                  style={{
+                    top: dropdownRect.top,
+                    bottom: dropdownRect.bottom,
+                    left: dropdownRect.left,
+                    width: dropdownRect.width,
+                  }}
+                >
+                  {matches.map((customer) => (
+                    <li key={customer.id}>
+                      <button
+                        type="button"
+                        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[12px] leading-5 text-white/90 transition hover:bg-white/10 hover:text-white"
+                        onClick={() => {
+                          setCustomerId(customer.id);
+                          setCustomerQuery(customer.name);
+                          setPhone((current) =>
+                            current.trim() ? current : (customer.phone ?? ''),
+                          );
+                          setAddress((current) =>
+                            current.trim() ? current : (customer.address ?? ''),
+                          );
+                        }}
+                      >
+                        <span className="truncate">{customer.name}</span>
+                        {customer.phone && (
+                          <span className="shrink-0 text-[10px] leading-4 text-white/45">{customer.phone}</span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            )}
+
+            {orderType === 'DELIVERY' && (
+              <input
+                type="tel"
+                inputMode="tel"
+                className={DARK_INPUT}
+                placeholder="Phone number"
+                value={phone}
+                onChange={(event) => handlePhoneChange(event.target.value)}
+                aria-label="Phone number"
+              />
+            )}
+
+            {orderType === 'DELIVERY' && (
+              <input
+                type="text"
+                className={DARK_INPUT}
+                placeholder="Delivery address"
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                maxLength={250}
+                aria-label="Delivery address"
+              />
+            )}
 
             {orderType === 'DINE_IN' && (
               <div>
-                <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Table
-                  <span className="font-normal normal-case text-slate-400">(tap to select)</span>
-                </h2>
+                <div className="mb-2 flex items-center justify-between gap-2 text-[9.5px] leading-4 font-semibold uppercase tracking-[0.12em] text-white/45">
+                  <span>Select table</span>
+                  {selectedTable && (
+                    <span className="normal-case tracking-normal text-clay-200">
+                      Table {String(selectedTable.tableNumber).padStart(2, '0')}
+                      {selectedTable.name ? ` · ${selectedTable.name}` : ''}
+                    </span>
+                  )}
+                </div>
                 {tables?.length ? (
-                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+                  <div className="grid max-h-[9.5rem] grid-cols-6 gap-2 overflow-y-auto pr-1 scrollbar-forest sm:grid-cols-8">
                     {tables.map((table) => {
                       const busy = table.status === 'OCCUPIED';
                       const active = table.id === tableId;
@@ -365,253 +743,45 @@ export function POSPage() {
                           type="button"
                           disabled={busy}
                           className={[
-                            'flex flex-col items-center rounded-lg border px-2 py-2 text-xs transition',
+                            'flex h-11 flex-col items-center justify-center rounded-xl border px-2 text-[10px] font-semibold leading-none transition',
                             active
-                              ? 'border-clay-600 bg-clay-600 text-white'
+                              ? 'border-clay-600 bg-clay-600 text-white shadow-sm'
                               : busy
-                                ? 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
-                                : 'border-slate-200 bg-white text-slate-600 hover:border-clay-300 hover:text-clay-700',
+                                ? 'cursor-not-allowed border-white/5 bg-white/[0.03] text-white/25'
+                                : 'border-white/10 bg-white/[0.05] text-white/80 hover:border-clay-400 hover:bg-white/10',
                           ].join(' ')}
                           onClick={() => selectTable(table)}
                           title={
                             busy ? `${table.tableNumber} is in use` : `Table ${table.tableNumber}`
                           }
                         >
-                          <span className="font-semibold">
-                            {String(table.tableNumber).padStart(2, '0')}
-                          </span>
-                          {busy && <span className="text-[10px] opacity-70">In use</span>}
+                          <span>{String(table.tableNumber).padStart(2, '0')}</span>
+                          {busy && <span className="mt-0.5 text-[8px] font-medium opacity-80">In use</span>}
                         </button>
                       );
                     })}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-400">No tables configured yet.</p>
+                  <p className="text-[12px] leading-5 text-white/45">No tables configured yet.</p>
                 )}
               </div>
             )}
-
-            <div>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Customer
-              </h2>
-              {selectedCustomer ? (
-                <div className="flex items-center gap-2">
-                  <Badge variant="slate">
-                    <UserIcon className="mr-1 h-3 w-3" />
-                    {selectedCustomer.name}
-                    {selectedCustomer.phone ? ` (${selectedCustomer.phone})` : ''}
-                  </Badge>
-                  <button
-                    type="button"
-                    className="text-xs text-slate-400 underline transition hover:text-slate-600"
-                    onClick={clearCustomer}
-                  >
-                    Clear
-                  </button>
-                </div>
-              ) : (
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                  <input
-                    type="search"
-                    className="input pl-9"
-                    placeholder="Search customers…"
-                    value={customerQuery}
-                    onChange={(event) => {
-                      setCustomerQuery(event.target.value);
-                      setCustomerId(null);
-                    }}
-                    aria-label="Search customers"
-                  />
-                  {customerQuery.trim() !== '' && matches.length > 0 && (
-                    <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-                      {matches.map((customer) => (
-                        <li key={customer.id}>
-                          <button
-                            type="button"
-                            className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-clay-50"
-                            onClick={() => {
-                              setCustomerId(customer.id);
-                              setCustomerQuery(customer.name);
-                            }}
-                          >
-                            <span>{customer.name}</span>
-                            {customer.phone && (
-                              <span className="text-xs text-slate-400">{customer.phone}</span>
-                            )}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Menu
-              </h2>
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className={categoryId === '' ? 'chip chip-active' : 'chip'}
-                    onClick={() => setCategoryId('')}
-                  >
-                    All
-                  </button>
-                  {(categories ?? []).map((category) => (
-                    <button
-                      key={category.id}
-                      type="button"
-                      className={categoryId === category.id ? 'chip chip-active' : 'chip'}
-                      onClick={() => setCategoryId(category.id)}
-                    >
-                      {category.name}
-                    </button>
-                  ))}
-                </div>
-                <div className="relative w-full max-w-xs sm:ml-auto">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="search"
-                    className="input pl-9"
-                    placeholder="Search menu…"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    aria-label="Search menu items"
-                  />
-                </div>
-              </div>
-
-              {isFetching && cart.length === 0 && picking === null ? (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                  {Array.from({ length: 8 }).map((_, index) => (
-                    <Skeleton key={index} className="h-28" />
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                  {(items?.items ?? []).map((item) => {
-                    const hasOptions = item.variations.length > 0 || item.addOns.length > 0;
-                    if (!item.available) {
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex min-h-[7rem] flex-col rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-sm text-slate-300"
-                        >
-                          <p className="font-semibold text-slate-400">{item.name}</p>
-                          <p className="mt-auto text-xs font-medium uppercase tracking-wide">Unavailable</p>
-                        </div>
-                      );
-                    }
-                    const stock = availabilityFor(item.id);
-                    const soldOut = stock.remaining === 0;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`flex min-h-[7rem] flex-col rounded-xl border p-3 text-left text-sm transition active:scale-[0.99] ${
-                          soldOut
-                            ? 'border-slate-200 bg-slate-50/80'
-                            : 'border-slate-200 bg-white hover:border-clay-300 hover:shadow-lifted'
-                        }`}
-                        onClick={() =>
-                          hasOptions
-                            ? setPicking(item)
-                            : addLine({ menuItemId: item.id, quantity: 1, addOnIds: [] })
-                        }
-                      >
-                        <p className={`font-semibold ${soldOut ? 'text-slate-400' : 'text-slate-800'}`}>
-                          {item.name}
-                        </p>
-                        <p className="mt-1 text-[15px] font-bold text-clay-700">
-                          {formatMoney(item.price)}
-                          {hasOptions && !soldOut && (
-                            <span className="ml-2 text-xs font-medium text-slate-400">
-                              Customize
-                            </span>
-                          )}
-                        </p>
-                        {soldOut ? (
-                          <p className="mt-auto pt-1.5 text-xs font-semibold uppercase tracking-wide text-red-500">
-                            Out of stock
-                          </p>
-                        ) : stock.remaining !== null ? (
-                          <p className="mt-auto pt-1.5 text-xs text-slate-500">
-                            <span className="font-semibold text-slate-600">{stock.remaining} left</span>
-                            {stock.limitedBy && (
-                              <span className="text-slate-400"> · {stock.limitedBy.name}</span>
-                            )}
-                          </p>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {!isFetching && (items?.items.length ?? 0) === 0 && (
-                <p className="py-8 text-center text-sm text-slate-400">No menu items match.</p>
-              )}
-            </div>
           </div>
-        </Card>
-      </div>
+        </div>
 
-      {/*
-        Sticky sidebar from `lg` up. Below that the order is hidden until the
-        fixed summary bar is tapped, which reveals it as a full-height sheet -
-        a phone cannot fit the catalog and the order side by side.
-      */}
-      <div
-        className={[
-          'lg:sticky lg:top-20 lg:w-full lg:max-w-sm lg:shrink-0',
-          cartOpen ? 'fixed inset-0 z-40 overflow-y-auto bg-slate-50' : 'hidden lg:block',
-        ].join(' ')}
-        role={cartOpen ? 'dialog' : undefined}
-        aria-modal={cartOpen ? true : undefined}
-        aria-label="Current order"
-      >
-        <Card className={cartOpen ? 'rounded-none border-0 shadow-none' : ''}>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <ShoppingCart className="h-4 w-4 text-clay-600" />
-              Current order
-            </h2>
-            <div className="flex items-center gap-2">
-              <Badge variant={ORDER_TYPE_BADGE[orderType]}>{ORDER_TYPE_LABELS[orderType]}</Badge>
-              {cartOpen && (
-                <button
-                  type="button"
-                  onClick={() => setCartOpen(false)}
-                  className="-mr-1.5 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 lg:hidden"
-                  aria-label="Close current order"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {selectedTable && orderType === 'DINE_IN' && (
-            <p className="mb-2 text-xs text-slate-500">
-              Table{' '}
-              <span className="font-semibold text-slate-700">
-                {String(selectedTable.tableNumber).padStart(2, '0')}
-              </span>
-              {selectedTable.name ? ` · ${selectedTable.name}` : ''}
-            </p>
-          )}
-
+        <div
+          className={`min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-6 scrollbar-forest lg:px-7 ${
+            cart.length > 0 ? 'min-h-[72px]' : 'min-h-0'
+          }`}
+        >
+          <div className="flex min-h-full min-w-0 flex-col">
           {cart.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-10 text-center">
-              <CookingPot className="h-8 w-8 text-slate-200" />
-              <p className="text-sm text-slate-400">Tap menu items to build the order.</p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+              <CookingPot className="h-8 w-8 text-white/20" />
+              <p className="text-[12px] leading-5 text-white/40">Tap menu items to build the order.</p>
             </div>
           ) : (
-            <ul className="space-y-3">
+            <ul className="mt-4">
               {cart.map((line) => {
                 const unit =
                   toCents(line.basePrice) +
@@ -633,124 +803,140 @@ export function POSPage() {
                 const increaseDisabled = atStockLimit || atMax;
                 const limitMessage = describeCartLimit(lineAvailability);
                 return (
-                  <li key={line.key} className="rounded-xl border border-slate-200/70 p-3 shadow-sm">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-slate-800">
-                        {line.quantity} × {line.name}
-                      </p>
-                      <p className="text-sm font-semibold text-slate-800">
-                        {formatMoney(fromCents(lineTotal))}
-                      </p>
-                    </div>
-                    {line.variationName && (
-                      <p className="mt-0.5 text-xs text-slate-500">{line.variationName}</p>
-                    )}
-                    {line.addOns.length > 0 && (
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {line.addOns
-                          .map((addOn) => `${addOn.name} +${formatMoney(addOn.price)}`)
-                          .join(', ')}
-                      </p>
-                    )}
-                    {line.notes && (
-                      <p className="mt-0.5 text-xs italic text-slate-400">“{line.notes}”</p>
-                    )}
-                    {limitMessage && (
-                      <p className="mt-1 text-xs font-medium text-amber-600">{limitMessage}</p>
-                    )}
-                    <div className="mt-2 flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="btn-secondary min-h-9 px-2.5"
-                        disabled={line.quantity <= 1}
-                        onClick={() => changeQuantity(line.key, -1)}
-                        aria-label="Decrease quantity"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="min-w-8 text-center text-sm font-bold text-slate-800">
-                        {line.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn-secondary min-h-9 px-2.5"
-                        disabled={increaseDisabled}
-                        onClick={() => changeQuantity(line.key, 1)}
-                        aria-label="Increase quantity"
-                        title={
-                          atStockLimit
-                            ? (limitMessage ?? 'No more stock available')
-                            : atMax
-                              ? `Maximum ${MAX_LINE_QUANTITY} per line`
-                              : undefined
-                        }
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        className="ml-auto rounded-lg p-2 text-slate-300 transition hover:bg-red-50 hover:text-red-600"
-                        onClick={() => removeLine(line.key)}
-                        aria-label={`Remove ${line.name}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                  <li key={line.key} className="border-b border-white/10 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-bold leading-5 tracking-tight text-white">
+                          {line.name}
+                        </p>
+                        {line.variationName && (
+                          <p className="mt-0.5 break-words text-[10.5px] leading-4 text-white/50">
+                            {line.variationName}
+                          </p>
+                        )}
+                        {line.addOns.length > 0 && (
+                          <p className="mt-0.5 break-words text-[10.5px] leading-4 text-white/50">
+                            {line.addOns
+                              .map((addOn) => `${addOn.name} +${formatMoney(addOn.price)}`)
+                              .join(', ')}
+                          </p>
+                        )}
+                        {line.notes && (
+                          <p className="mt-0.5 break-words text-[10.5px] leading-4 italic text-white/40">
+                            “{line.notes}”
+                          </p>
+                        )}
+                        <p className="mt-1 text-[10.5px] leading-4 text-white/60">
+                          {formatMoney(fromCents(lineTotal))}
+                        </p>
+                        {limitMessage && (
+                          <p className="mt-1 break-words text-[10.5px] leading-4 font-medium text-clay-200">
+                            {limitMessage}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white transition hover:border-white/25 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
+                          disabled={line.quantity <= 1}
+                          onClick={() => changeQuantity(line.key, -1)}
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus className="h-4 w-4" />
+                        </button>
+                        <span className="min-w-7 text-center text-[12px] leading-5 font-bold text-white">
+                          {line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white transition hover:border-white/25 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
+                          disabled={increaseDisabled}
+                          onClick={() => changeQuantity(line.key, 1)}
+                          aria-label="Increase quantity"
+                          title={
+                            atStockLimit
+                              ? (limitMessage ?? 'No more stock available')
+                              : atMax
+                                ? `Maximum ${MAX_LINE_QUANTITY} per line`
+                                : undefined
+                          }
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          className="ml-0.5 rounded-lg p-1.5 text-white/30 transition hover:bg-white/10 hover:text-red-300"
+                          onClick={() => removeLine(line.key)}
+                          aria-label={`Remove ${line.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </li>
                 );
               })}
             </ul>
           )}
-
           {cart.length > 0 && (
-            <>
-              <div className="mt-4">
-                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Notes
-                </h2>
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="Order-level notes (optional)"
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  maxLength={500}
-                />
-              </div>
-
-              <div className="mt-4 space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-sm ring-1 ring-slate-100">
-                <div className="flex justify-between text-slate-500">
-                  <span>Subtotal</span>
-                  <span className="font-medium text-slate-700">{formatMoney(fromCents(totals.subtotal))}</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Tax</span>
-                  <span className="font-medium text-slate-700">{formatMoney(fromCents(totals.tax))}</span>
-                </div>
-                {Number(serviceChargePct) > 0 && orderType === 'DINE_IN' && (
-                  <div className="flex justify-between text-slate-500">
-                    <span>Service charge ({serviceChargePct}%)</span>
-                    <span className="font-medium text-slate-700">{formatMoney(fromCents(totals.service))}</span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2.5 text-base font-bold text-slate-900">
-                  <span>Total</span>
-                  <span className="tracking-tight">{formatMoney(fromCents(totals.total))}</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="btn-primary mt-4 min-h-12 w-full text-base"
-                disabled={!canPlace}
-                onClick={placeOrder}
-              >
-                {placing ? 'Placing order…' : 'Place order'}
-              </button>
-            </>
+            <div className="mt-auto pt-3">
+              <input
+                type="text"
+                className={DARK_INPUT}
+                placeholder="Order notes (optional)"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                maxLength={500}
+                aria-label="Order notes"
+              />
+            </div>
           )}
-        </Card>
-      </div>
+          </div>
+        </div>
+
+        <div className="shrink-0 px-6 pb-6 pt-4 lg:px-7 lg:pb-7">
+          <div className="space-y-2 text-[12px] leading-5">
+            <div className="flex justify-between text-white/60">
+              <span>Subtotal</span>
+              <span className="font-medium text-white/85">
+                {formatMoney(fromCents(totals.subtotal))}
+              </span>
+            </div>
+            {pricing?.taxEnabled !== false && (
+              <div className="flex justify-between text-white/60">
+                <span>{taxLabel}</span>
+                <span className="font-medium text-white/85">
+                  {formatMoney(fromCents(totals.tax))}
+                </span>
+              </div>
+            )}
+            {Number(serviceChargePct) > 0 && (
+              <div className="flex justify-between text-white/60">
+                <span>Service charge ({serviceChargePct}%)</span>
+                <span className="font-medium text-white/85">
+                  {formatMoney(fromCents(totals.service))}
+                </span>
+              </div>
+            )}
+            <div className="!mt-3 flex items-center justify-between gap-3 border-t border-dashed border-white/15 pt-3.5">
+              <span className="text-[14px] leading-6 font-semibold text-white">Total</span>
+              <span className="text-[22px] font-bold leading-none tracking-tight text-clay-300">
+                {formatMoney(fromCents(totals.total))}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="mt-4 flex h-14 w-full items-center justify-center rounded-xl bg-clay-400 text-[14px] leading-6 font-bold tracking-tight text-forest-950 transition hover:bg-clay-300 focus:outline-none focus:ring-2 focus:ring-clay-200 focus:ring-offset-2 focus:ring-offset-forest-900 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!canPlace}
+            onClick={placeOrder}
+          >
+            {placing ? 'Placing order…' : 'Place order'}
+          </button>
+        </div>
+      </aside>
 
       {/*
         Phones only: a fixed bar keeps the running total reachable while the
@@ -758,7 +944,7 @@ export function POSPage() {
         it clear of the iOS home indicator.
       */}
       <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pt-3 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-forest-900/10 bg-cream/95 px-4 pt-3 shadow-[0_-8px_24px_-14px_rgba(31,58,48,0.3)] backdrop-blur lg:hidden"
         style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
       >
         <button
@@ -767,12 +953,12 @@ export function POSPage() {
           className="flex w-full items-center justify-between gap-3 text-left"
         >
           <span className="flex flex-col">
-            <span className="text-sm font-medium text-slate-800">
+            <span className="text-[13px] font-semibold leading-5 text-forest-900">
               {cartCount} {cartCount === 1 ? 'item' : 'items'}
             </span>
-            <span className="text-xs text-slate-500">View current order</span>
+            <span className="text-[11px] leading-4 text-forest-900/55">View current order</span>
           </span>
-          <span className="text-base font-bold text-slate-900">
+          <span className="text-[15px] font-bold leading-6 text-clay-700">
             {formatMoney(fromCents(totals.total))}
           </span>
         </button>

@@ -1,6 +1,7 @@
 import type {
   ApiResponse,
   CreateInventoryItemInput,
+  InventoryItemsPage,
   InventoryItemProfile,
   InventoryTransactionProfile,
   ListInventoryItemsQuery,
@@ -20,9 +21,9 @@ import { apiSlice } from './apiSlice';
  */
 export const inventoryApi = apiSlice.injectEndpoints({
   endpoints: (build) => ({
-    listInventoryItem: build.query<Paginated<InventoryItemProfile>, ListInventoryItemsQuery | void>({
+    listInventoryItem: build.query<InventoryItemsPage, ListInventoryItemsQuery | void>({
       query: (params) => ({ url: '/v1/inventory/items', method: 'GET', params }),
-      transformResponse: (response: ApiResponse<Paginated<InventoryItemProfile>>) => response.data!,
+      transformResponse: (response: ApiResponse<InventoryItemsPage>) => response.data!,
       providesTags: (result) => [
         { type: 'InventoryItems', id: 'LIST' },
         ...(result?.items ?? []).map((item) => ({ type: 'InventoryItems' as const, id: item.id })),

@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { store } from './store';
 import { App } from './App';
+import { initTheme } from './utils/theme';
 import './index.css';
+
+initTheme();
 
 const container = document.getElementById('root');
 

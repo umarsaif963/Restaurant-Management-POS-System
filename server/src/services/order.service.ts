@@ -9,11 +9,11 @@ import type {
   UpdateOrderInput,
   UpdateOrderStatusInput,
 } from '@restaurant/shared';
-import { OrderStatus, Prisma, type Order } from '@prisma/client';
+import { OrderStatus, Prisma, type Order, type RestaurantSettings } from '@prisma/client';
 import { prisma, TRANSACTION_OPTIONS } from '../config/prisma.js';
 import { requireTenantId } from '../config/tenant-context.js';
 import { ApiError } from '../utils/ApiError.js';
-import { fromCents, percentOf, toCents } from '../utils/money.js';
+import { fromCents, percentOf, taxIncludedIn, toCents } from '../utils/money.js';
 import { derivePaymentStatus } from '../utils/billing.js';
 import { realtime } from '../sockets/realtime.js';
 import {
@@ -142,6 +142,21 @@ async function getSettings() {
   return settings;
 }
 
+/** Whether the restaurant currently accepts new orders of this type. */
+function isOrderTypeEnabled(settings: RestaurantSettings, type: Order['orderType']): boolean {
+  if (type === 'DINE_IN') return settings.orderTypeDineIn;
+  if (type === 'TAKEAWAY') return settings.orderTypeTakeaway;
+  return settings.orderTypeDelivery;
+}
+
+/** Whether the service charge applies to this order type under saved settings. */
+function serviceChargeApplies(settings: RestaurantSettings, type: Order['orderType']): boolean {
+  if (!settings.serviceChargeEnabled) return false;
+  if (type === 'DINE_IN') return settings.serviceChargeDineIn;
+  if (type === 'TAKEAWAY') return settings.serviceChargeTakeaway;
+  return settings.serviceChargeDelivery;
+}
+
 async function nextOrderNumber(prefix: string, fallbackStart: number): Promise<string> {
   const last = await prisma.order.findFirst({
     where: { orderNumber: { startsWith: prefix } },
@@ -173,7 +188,10 @@ interface ResolvedLine {
   notes: string | null;
 }
 
-async function resolveLines(inputs: CreateOrderItemInput[]): Promise<ResolvedLine[]> {
+async function resolveLines(
+  inputs: CreateOrderItemInput[],
+  settings: RestaurantSettings,
+): Promise<ResolvedLine[]> {
   const ids = [...new Set(inputs.map((item) => item.menuItemId))];
   const menuItems = await prisma.menuItem.findMany({
     where: { id: { in: ids } },
@@ -216,7 +234,17 @@ async function resolveLines(inputs: CreateOrderItemInput[]): Promise<ResolvedLin
     const quantity = input.quantity ?? 1;
     const perUnitCents = unitPriceCents + addOns.reduce((sum, addOn) => sum + toCents(addOn.price), 0);
     const lineTotalCents = perUnitCents * quantity;
-    const taxAmountCents = percentOf(lineTotalCents, menuItem.taxRate.toString());
+    // A menu item's own rate wins. Items without one use the restaurant's
+    // default tax percentage. A disabled tax switch always records zero tax.
+    const itemRate = Number.parseFloat(menuItem.taxRate.toString());
+    const effectiveRate =
+      itemRate > 0 ? menuItem.taxRate.toString() : settings.taxPercentage.toString();
+    let taxAmountCents = 0;
+    if (settings.taxEnabled) {
+      taxAmountCents = settings.taxInclusive
+        ? taxIncludedIn(lineTotalCents, effectiveRate)
+        : percentOf(lineTotalCents, effectiveRate);
+    }
 
     return {
       menuItemId: menuItem.id,
@@ -226,7 +254,7 @@ async function resolveLines(inputs: CreateOrderItemInput[]): Promise<ResolvedLin
       quantity,
       unitPriceCents,
       lineTotalCents,
-      taxRate: menuItem.taxRate.toString(),
+      taxRate: effectiveRate,
       taxAmountCents,
       notes: input.notes ?? null,
     };
@@ -254,12 +282,17 @@ function orderTotals(
   subtotalCents: number,
   taxCents: number,
   orderLevelDiscount: string | undefined,
-  serviceChargePct: string,
+  settings: RestaurantSettings,
   orderType: Order['orderType'],
 ) {
   const discountCents = orderLevelDiscount ? toCents(orderLevelDiscount) : 0;
-  const serviceChargeCents = orderType === 'DINE_IN' ? percentOf(subtotalCents, serviceChargePct) : 0;
-  const grandTotalCents = subtotalCents - discountCents + taxCents + serviceChargeCents;
+  const serviceChargeCents = serviceChargeApplies(settings, orderType)
+    ? percentOf(subtotalCents, settings.serviceChargePct.toString())
+    : 0;
+  // Inclusive prices already contain tax, so the recorded tax portion is not
+  // added on top of the subtotal.
+  const taxableAddOn = settings.taxEnabled && !settings.taxInclusive ? taxCents : 0;
+  const grandTotalCents = subtotalCents - discountCents + taxableAddOn + serviceChargeCents;
   return {
     discountCents,
     serviceChargeCents,
@@ -273,7 +306,11 @@ export async function createOrder(
   userId: string,
   input: CreateOrderInput,
 ): Promise<OrderProfile> {
-  const orderType = input.orderType ?? 'DINE_IN';
+  const settings = await getSettings();
+  const orderType = input.orderType ?? settings.defaultOrderType;
+  if (!isOrderTypeEnabled(settings, orderType)) {
+    throw ApiError.badRequest(`${orderTypeText(orderType)} orders are disabled in restaurant settings.`);
+  }
   if (input.tableId && orderType !== 'DINE_IN') {
     throw ApiError.badRequest('A table can only be assigned to a DINE_IN order.');
   }
@@ -290,8 +327,7 @@ export async function createOrder(
     }
   }
 
-  const settings = await getSettings();
-  const lines = await resolveLines(input.items);
+  const lines = await resolveLines(input.items, settings);
   // `lines` already carries the menuItemId and quantity the stock math needs,
   // so the same shape feeds both the totals and the availability gate.
   const consumptionLines = lines.map((line) => ({
@@ -299,11 +335,26 @@ export async function createOrder(
     quantity: line.quantity,
   }));
   const { subtotalCents, taxCents } = buildTotals(lines, []);
+
+  const requestedDiscountCents = input.discountAmount ? toCents(input.discountAmount) : 0;
+  if (requestedDiscountCents > 0) {
+    if (!settings.discountEnabled) {
+      throw ApiError.badRequest('Order discounts are disabled in restaurant settings.');
+    }
+    if (settings.maxDiscountPercent !== null) {
+      const maxDiscountCents = percentOf(subtotalCents, settings.maxDiscountPercent.toString());
+      if (requestedDiscountCents > maxDiscountCents) {
+        throw ApiError.badRequest(
+          `Discount cannot be more than ${settings.maxDiscountPercent.toString()}% of the subtotal.`,
+        );
+      }
+    }
+  }
   const { discountCents, serviceChargeCents, grandTotalCents } = orderTotals(
     subtotalCents,
     taxCents,
     input.discountAmount,
-    settings.serviceChargePct.toString(),
+    settings,
     orderType,
   );
 
@@ -451,6 +502,14 @@ export async function updateOrder(id: string, input: UpdateOrderInput): Promise<
   if (input.tableId && input.orderType && input.orderType !== 'DINE_IN') {
     throw ApiError.badRequest('A table can only be assigned to a DINE_IN order.');
   }
+  if (input.orderType) {
+    const settings = await getSettings();
+    if (!isOrderTypeEnabled(settings, input.orderType)) {
+      throw ApiError.badRequest(
+        `${orderTypeText(input.orderType)} orders are disabled in restaurant settings.`,
+      );
+    }
+  }
   const order = await prisma.order.update({
     where: { id },
     data: {
@@ -486,7 +545,7 @@ async function recalcTotals(orderId: string) {
   const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
   const storedDiscount = order.discountAmount.toString();
   const discount = storedDiscount === '0' || storedDiscount === '0.00' ? undefined : storedDiscount;
-  const totals = orderTotals(subtotalCents, taxCents, discount, settings.serviceChargePct.toString(), order.orderType);
+  const totals = orderTotals(subtotalCents, taxCents, discount, settings, order.orderType);
   const paidCents = toCents(order.totalPaid.toString());
   const refundCount = await prisma.payment.count({ where: { orderId, isRefund: true } });
   return prisma.order.update({
@@ -517,7 +576,8 @@ export async function addItems(
   if (!ALLOW_ITEM_EDITS.includes(order.status)) {
     throw ApiError.conflict('Items can only be added while the order is PENDING or CONFIRMED.');
   }
-  const lines = await resolveLines(input.items);
+  const settings = await getSettings();
+  const lines = await resolveLines(input.items, settings);
   let kitchenTicketId: string | undefined;
   let effectiveStatus: OrderStatus = order.status;
   let stockTouched = false;

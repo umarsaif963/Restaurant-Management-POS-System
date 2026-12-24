@@ -13,6 +13,29 @@
       rel="stylesheet"
     />
     <title>OrderRail — Run your restaurant smarter</title>
+    <style>
+      html {
+        background-color: #f8f4eb;
+      }
+      html.dark {
+        background-color: #131a17;
+      }
+    </style>
+    <script>
+      // Apply the saved theme before first paint to avoid a light flash.
+      (function () {
+        try {
+          var saved = localStorage.getItem('orderrail-theme-preference') || 'SYSTEM';
+          var dark =
+            saved === 'DARK' ||
+            (saved === 'SYSTEM' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (error) {
+          /* ignore blocked storage */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

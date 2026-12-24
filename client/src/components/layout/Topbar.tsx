@@ -66,7 +66,7 @@ export function Topbar() {
 
   function goToSecurity() {
     setMenuOpen(false);
-    navigate(`${APP_BASE_PATH}/profile#account-security`);
+    navigate(`${APP_BASE_PATH}/settings?section=privacy-security`);
   }
 
   return (

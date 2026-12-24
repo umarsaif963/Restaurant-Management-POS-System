@@ -1,6 +1,8 @@
 import type {
   CreateInventoryItemInput,
+  InventoryItemsPage,
   InventoryItemProfile,
+  InventorySummary,
   InventoryTransactionProfile,
   ListInventoryItemsQuery,
   ListInventoryTransactionsQuery,
@@ -33,6 +35,24 @@ function toHealth(quantity: string, minQuantity: string): StockHealth {
   return 'IN_STOCK';
 }
 
+function summarizeStock(
+  rows: { quantity: { toString(): string }; minQuantity: { toString(): string } }[],
+): InventorySummary {
+  const summary: InventorySummary = {
+    total: rows.length,
+    inStock: 0,
+    lowStock: 0,
+    outOfStock: 0,
+  };
+  for (const row of rows) {
+    const health = toHealth(row.quantity.toString(), row.minQuantity.toString());
+    if (health === 'OUT_OF_STOCK') summary.outOfStock += 1;
+    else if (health === 'LOW_STOCK') summary.lowStock += 1;
+    else summary.inStock += 1;
+  }
+  return summary;
+}
+
 function toItem(item: ItemWithRelations): InventoryItemProfile {
   return {
     id: item.id,
@@ -62,7 +82,7 @@ async function requireItem(id: string): Promise<ItemWithRelations> {
 
 // ---- Inventory items ------------------------------------------
 
-export async function listItems(params: ListInventoryItemsQuery): Promise<Paginated<InventoryItemProfile>> {
+export async function listItems(params: ListInventoryItemsQuery): Promise<InventoryItemsPage> {
   const page = params.page ?? 1;
   const limit = params.limit ?? 20;
 
@@ -81,7 +101,36 @@ export async function listItems(params: ListInventoryItemsQuery): Promise<Pagina
     where.isActive = params.status === 'ACTIVE';
   }
 
-  const [total, rows] = await Promise.all([
+  // Summary counts cover the whole tenant inventory, independent of the
+  // current search, category or health filter.
+  const summaryPromise = prisma.inventoryItem.findMany({
+    select: { quantity: true, minQuantity: true },
+  });
+
+  if (params.health) {
+    // Health is derived from quantity vs. minQuantity, so filter before paging.
+    const [matching, summaryRows] = await Promise.all([
+      prisma.inventoryItem.findMany({
+        where,
+        orderBy: [{ category: 'asc' }, { name: 'asc' }],
+        include: itemInclude(),
+      }),
+      summaryPromise,
+    ]);
+    const filtered = matching.map(toItem).filter((item) => item.health === params.health);
+    const total = filtered.length;
+    const start = (page - 1) * limit;
+    return {
+      items: filtered.slice(start, start + limit),
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      summary: summarizeStock(summaryRows),
+    };
+  }
+
+  const [total, rows, summaryRows] = await Promise.all([
     prisma.inventoryItem.count({ where }),
     prisma.inventoryItem.findMany({
       where,
@@ -90,15 +139,17 @@ export async function listItems(params: ListInventoryItemsQuery): Promise<Pagina
       take: limit,
       include: itemInclude(),
     }),
+    summaryPromise,
   ]);
 
-  let items = rows.map(toItem);
-  if (params.health) {
-    items = items.filter((item) => item.health === params.health);
-    return { items, page, limit, total: items.length, totalPages: Math.ceil(items.length / limit) };
-  }
-
-  return { items, page, limit, total, totalPages: Math.ceil(total / limit) };
+  return {
+    items: rows.map(toItem),
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
+    summary: summarizeStock(summaryRows),
+  };
 }
 
 export async function getItem(id: string): Promise<InventoryItemProfile> {

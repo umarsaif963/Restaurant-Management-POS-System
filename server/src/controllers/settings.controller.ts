@@ -13,3 +13,13 @@ export const updateSettings = asyncHandler(async (req: Request, res: Response) =
   const data = await settingsService.updateSettings(body);
   res.status(200).json({ success: true, data });
 });
+
+export const uploadLogo = asyncHandler(async (req: Request, res: Response) => {
+  const data = await settingsService.updateRestaurantLogo(req.body);
+  res.status(200).json({ success: true, message: 'Restaurant logo updated', data });
+});
+
+export const removeLogo = asyncHandler(async (_req: Request, res: Response) => {
+  const data = await settingsService.removeRestaurantLogo();
+  res.status(200).json({ success: true, message: 'Restaurant logo removed', data });
+});

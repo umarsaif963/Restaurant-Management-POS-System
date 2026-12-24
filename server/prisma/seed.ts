@@ -722,6 +722,9 @@ async function main(): Promise<void> {
           receiptFooter: 'Visit us again!',
           orderNumberPrefix: 'ORD',
           orderNumberStart: 1,
+          timezone: 'Asia/Karachi',
+          dateFormat: 'DD/MM/YYYY',
+          timeFormat: '12h',
           openingHours: {
             monday: '10:00 - 23:00',
             tuesday: '10:00 - 23:00',

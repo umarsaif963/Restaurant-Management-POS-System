@@ -20,9 +20,13 @@ export const UPLOADS_ROOT = path.join(SERVER_ROOT, 'uploads');
 
 const AVATAR_DIR = path.join(UPLOADS_ROOT, 'avatars');
 const AVATAR_URL_PREFIX = '/api/uploads/avatars/';
+const LOGO_DIR = path.join(UPLOADS_ROOT, 'restaurant-logos');
+const LOGO_URL_PREFIX = '/api/uploads/restaurant-logos/';
 
 /** Maximum accepted avatar size (bytes) — matches the client check. */
 export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+/** Maximum accepted restaurant logo size (bytes) — matches the client check. */
+export const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 type AllowedImage = 'jpg' | 'png' | 'webp';
 
@@ -72,6 +76,21 @@ export function assertAvatarBuffer(buffer: unknown): AllowedImage {
   return type;
 }
 
+/** Validate an uploaded restaurant logo and return its real file type. */
+export function assertLogoBuffer(buffer: unknown): AllowedImage {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    throw ApiError.badRequest('Select an image to upload');
+  }
+  if (buffer.length > MAX_LOGO_BYTES) {
+    throw new ApiError(413, 'Image is too large. Maximum size is 2 MB.');
+  }
+  const type = detectImageType(buffer);
+  if (!type) {
+    throw new ApiError(415, 'Unsupported image. Use a JPG, PNG or WEBP file.');
+  }
+  return type;
+}
+
 function publicBaseUrl(): string {
   return env.SERVER_URL.replace(/\/+$/, '');
 }
@@ -98,4 +117,27 @@ export async function deleteAvatarFile(avatarUrl: string | null | undefined): Pr
   const filename = path.basename(pathname);
   if (!filename || filename !== pathname.slice(AVATAR_URL_PREFIX.length)) return;
   await unlink(path.join(AVATAR_DIR, filename)).catch(() => undefined);
+}
+
+/** Save a restaurant logo and return the public URL stored on the restaurant. */
+export async function saveRestaurantLogo(buffer: Buffer, type: AllowedImage): Promise<string> {
+  await mkdir(LOGO_DIR, { recursive: true });
+  const filename = `${randomUUID()}.${type}`;
+  await writeFile(path.join(LOGO_DIR, filename), buffer, { mode: 0o644 });
+  return `${publicBaseUrl()}${LOGO_URL_PREFIX}${filename}`;
+}
+
+/** Remove a previously stored restaurant logo file. Ignores non-local and missing files. */
+export async function deleteRestaurantLogoFile(logoUrl: string | null | undefined): Promise<void> {
+  if (!logoUrl) return;
+  let pathname: string;
+  try {
+    pathname = new URL(logoUrl).pathname;
+  } catch {
+    return;
+  }
+  if (!pathname.startsWith(LOGO_URL_PREFIX)) return;
+  const filename = path.basename(pathname);
+  if (!filename || filename !== pathname.slice(LOGO_URL_PREFIX.length)) return;
+  await unlink(path.join(LOGO_DIR, filename)).catch(() => undefined);
 }

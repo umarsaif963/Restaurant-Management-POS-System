@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { X } from 'lucide-react';
 import type { Permission } from '@restaurant/shared';
@@ -5,8 +6,6 @@ import { APP_NAME, APP_BASE_PATH, NAV_SECTIONS, type NavSection } from '@/consta
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { closeSidebar } from '@/store/slices/uiSlice';
 import { OrderRailMark } from '@/components/brand/OrderRailMark';
-
-const ENV_LABEL = import.meta.env.DEV ? 'Development' : 'Production';
 
 function isAllowed(
   required: Permission[] | undefined,
@@ -32,6 +31,9 @@ export function Sidebar() {
   const currentUser = useAppSelector((state) => state.auth.user);
   const sections = visibleSections(currentUser?.permissions);
   const restaurantName = currentUser?.restaurantName?.trim() || null;
+  const restaurantLogoUrl = currentUser?.restaurantLogoUrl ?? null;
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+  const showLogo = Boolean(restaurantLogoUrl) && failedLogoUrl !== restaurantLogoUrl;
 
   const handleNavigate = () => {
     dispatch(closeSidebar());
@@ -48,7 +50,7 @@ export function Sidebar() {
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-white/[0.07] bg-forest-950 text-forest-100 transition-transform duration-200 md:static md:translate-x-0 ${
+        className={`theme-panel fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-white/[0.07] bg-forest-950 text-forest-100 transition-transform duration-200 md:static md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -59,7 +61,16 @@ export function Sidebar() {
             className="group flex min-w-0 items-center gap-3"
             aria-label={`${APP_NAME} home`}
           >
-            <OrderRailMark className="h-9 w-9" />
+            {showLogo ? (
+              <img
+                src={restaurantLogoUrl ?? undefined}
+                alt=""
+                className="h-9 w-9 shrink-0 rounded-lg bg-white/10 object-cover"
+                onError={() => setFailedLogoUrl(restaurantLogoUrl)}
+              />
+            ) : (
+              <OrderRailMark className="h-9 w-9" />
+            )}
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-[15px] font-bold tracking-tight text-white">
                 {APP_NAME}
@@ -124,23 +135,6 @@ export function Sidebar() {
             </div>
           ))}
         </nav>
-
-        <div className="shrink-0 border-t border-white/[0.07] p-3">
-          <div className="rounded-xl border border-white/[0.07] bg-white/[0.04] px-3 py-2.5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-forest-300/50">
-              Environment
-            </p>
-            <p className="mt-1 flex items-center gap-2 text-xs font-medium text-forest-100">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  import.meta.env.DEV ? 'bg-amber-400' : 'bg-forest-400'
-                }`}
-                aria-hidden="true"
-              />
-              {ENV_LABEL}
-            </p>
-          </div>
-        </div>
       </aside>
     </>
   );

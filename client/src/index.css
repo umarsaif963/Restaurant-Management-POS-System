@@ -2,6 +2,148 @@
 @tailwind components;
 @tailwind utilities;
 
+/* --------------------------------------------------------------------------
+ * Theme palette. Every colour token used by Tailwind reads these variables.
+ * `:root` is the light theme. `.dark` flips the ramps for dark mode. The
+ * `.theme-light` and `.theme-panel` scopes pin the original palette so print
+ * documents and the always-dark panels (sidebar, payment panel) stay intact.
+ * ------------------------------------------------------------------------ */
+:root,
+.theme-light,
+.theme-panel {
+  color-scheme: light;
+  --color-paper: 248 244 235;
+  --color-cream: 255 253 248;
+  --color-sand: 239 231 216;
+  --color-forest-50: 242 247 243;
+  --color-forest-100: 227 237 229;
+  --color-forest-200: 207 224 211;
+  --color-forest-300: 171 200 181;
+  --color-forest-400: 127 166 144;
+  --color-forest-500: 82 127 107;
+  --color-forest-600: 58 101 83;
+  --color-forest-700: 46 86 70;
+  --color-forest-800: 38 70 57;
+  --color-forest-900: 31 58 48;
+  --color-forest-950: 22 43 36;
+  --color-clay-50: 253 243 237;
+  --color-clay-100: 250 227 213;
+  --color-clay-200: 244 200 176;
+  --color-clay-300: 233 163 128;
+  --color-clay-400: 218 123 82;
+  --color-clay-500: 198 93 45;
+  --color-clay-600: 178 78 34;
+  --color-clay-700: 147 63 30;
+  --color-clay-800: 118 52 27;
+  --color-clay-900: 95 44 24;
+  --color-slate-50: 249 245 236;
+  --color-slate-100: 242 235 222;
+  --color-slate-200: 230 220 201;
+  --color-slate-300: 210 197 173;
+  --color-slate-400: 166 150 128;
+  --color-slate-500: 126 113 97;
+  --color-slate-600: 94 83 69;
+  --color-slate-700: 68 60 50;
+  --color-slate-800: 44 58 51;
+  --color-slate-900: 31 45 39;
+  --color-sky-50: 239 243 246;
+  --color-sky-100: 223 232 238;
+  --color-sky-400: 115 150 172;
+  --color-sky-500: 85 122 146;
+  --color-sky-600: 68 98 121;
+  --color-sky-700: 58 82 101;
+  --color-sky-800: 51 70 85;
+  --color-red-50: 254 242 242;
+  --color-red-100: 254 226 226;
+  --color-red-200: 254 202 202;
+  --color-red-300: 252 165 165;
+  --color-red-400: 248 113 113;
+  --color-red-500: 239 68 68;
+  --color-red-600: 220 38 38;
+  --color-red-700: 185 28 28;
+  --color-red-800: 153 27 27;
+  --color-red-900: 127 29 29;
+  --color-red-950: 69 10 10;
+  --color-amber-50: 255 251 235;
+  --color-amber-100: 254 243 199;
+  --color-amber-200: 253 230 138;
+  --color-amber-300: 252 211 77;
+  --color-amber-400: 251 191 36;
+  --color-amber-500: 245 158 11;
+  --color-amber-600: 217 119 6;
+  --color-amber-700: 180 83 9;
+  --color-amber-800: 146 64 14;
+  --color-amber-900: 120 53 15;
+  --color-amber-950: 69 26 3;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-paper: 19 26 23;
+  --color-cream: 28 38 33;
+  --color-sand: 42 54 48;
+  --color-forest-50: 23 33 29;
+  --color-forest-100: 30 43 38;
+  --color-forest-200: 40 58 51;
+  --color-forest-300: 58 80 70;
+  --color-forest-400: 107 133 120;
+  --color-forest-500: 143 168 155;
+  --color-forest-600: 170 194 182;
+  --color-forest-700: 197 214 204;
+  --color-forest-800: 216 229 221;
+  --color-forest-900: 232 241 235;
+  --color-forest-950: 243 248 244;
+  --color-clay-50: 42 28 21;
+  --color-clay-100: 58 36 25;
+  --color-clay-200: 77 46 30;
+  --color-clay-300: 201 122 82;
+  --color-clay-400: 214 129 87;
+  --color-clay-500: 198 93 45;
+  --color-clay-600: 224 135 90;
+  --color-clay-700: 234 160 125;
+  --color-clay-800: 242 189 162;
+  --color-clay-900: 248 215 197;
+  --color-slate-50: 27 36 32;
+  --color-slate-100: 34 45 40;
+  --color-slate-200: 48 61 55;
+  --color-slate-300: 69 85 77;
+  --color-slate-400: 112 131 122;
+  --color-slate-500: 149 166 157;
+  --color-slate-600: 179 193 185;
+  --color-slate-700: 205 216 210;
+  --color-slate-800: 224 232 228;
+  --color-slate-900: 240 244 242;
+  --color-sky-50: 22 35 43;
+  --color-sky-100: 28 45 55;
+  --color-sky-400: 127 166 188;
+  --color-sky-500: 143 178 198;
+  --color-sky-600: 166 194 212;
+  --color-sky-700: 189 211 225;
+  --color-sky-800: 211 226 236;
+  --color-red-50: 43 21 20;
+  --color-red-100: 58 26 24;
+  --color-red-200: 86 36 32;
+  --color-red-300: 124 50 44;
+  --color-red-400: 239 125 117;
+  --color-red-500: 239 90 82;
+  --color-red-600: 244 122 113;
+  --color-red-700: 247 155 148;
+  --color-red-800: 250 187 182;
+  --color-red-900: 252 214 210;
+  --color-red-950: 253 231 228;
+  --color-amber-50: 42 33 19;
+  --color-amber-100: 53 41 18;
+  --color-amber-200: 76 58 25;
+  --color-amber-300: 117 87 36;
+  --color-amber-400: 217 164 65;
+  --color-amber-500: 229 179 77;
+  --color-amber-600: 236 195 107;
+  --color-amber-700: 241 208 139;
+  --color-amber-800: 245 221 177;
+  --color-amber-900: 248 234 208;
+  --color-amber-950: 251 243 226;
+}
+
 @layer base {
   html {
     @apply antialiased;
@@ -19,7 +161,7 @@
   /* Slim, unobtrusive scrollbars in warm sand tones */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(210 197 173 / 0.9) transparent;
+    scrollbar-color: rgb(var(--color-slate-300) / 0.9) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -29,11 +171,11 @@
 
   *::-webkit-scrollbar-thumb {
     border-radius: 9999px;
-    background-color: rgb(210 197 173 / 0.9);
+    background-color: rgb(var(--color-slate-300) / 0.9);
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(166 150 128);
+    background-color: rgb(var(--color-slate-400));
   }
 
   *::-webkit-scrollbar-track {
@@ -53,6 +195,39 @@
   .scrollbar-forest::-webkit-scrollbar-thumb:hover {
     background-color: rgb(255 255 255 / 0.3);
   }
+}
+
+/* Dark-theme adjustments for utilities that must not follow the inverted
+   ramps: solid white cards become the dark card surface, and modal/backdrop
+   overlays stay dark. Scoped light/panel areas resolve the same variables to
+   their original values. */
+.dark .bg-white,
+.dark .hover\:bg-white:hover {
+  background-color: rgb(var(--color-cream));
+}
+
+.dark .bg-white\/60 {
+  background-color: rgb(var(--color-cream) / 0.6);
+}
+
+.dark .bg-white\/70 {
+  background-color: rgb(var(--color-cream) / 0.7);
+}
+
+.dark .bg-white\/95 {
+  background-color: rgb(var(--color-cream) / 0.95);
+}
+
+.dark .bg-slate-900\/40 {
+  background-color: rgb(3 8 6 / 0.6);
+}
+
+.dark .bg-slate-900\/50 {
+  background-color: rgb(3 8 6 / 0.68);
+}
+
+.dark .bg-forest-950\/60 {
+  background-color: rgb(0 0 0 / 0.6);
 }
 
 @layer components {
@@ -198,6 +373,28 @@
       box-shadow: none !important;
       margin: 0 !important;
       max-width: none !important;
+    }
+
+    /* Receipt paper sizes: the printed sheet matches the saved setting. */
+    .print-area.receipt-paper-58mm {
+      width: 58mm !important;
+      max-width: 58mm !important;
+      padding: 2mm !important;
+      font-size: 9px !important;
+    }
+
+    .print-area.receipt-paper-80mm {
+      width: 80mm !important;
+      max-width: 80mm !important;
+      padding: 3mm !important;
+      font-size: 10.5px !important;
+    }
+
+    .print-area.receipt-paper-a4 {
+      width: 100% !important;
+      max-width: none !important;
+      padding: 0 !important;
+      font-size: 12px !important;
     }
   }
 }

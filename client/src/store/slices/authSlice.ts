@@ -54,6 +54,13 @@ const authSlice = createSlice({
         },
       )
       .addMatcher(
+        authApi.endpoints.updatePreferences.matchFulfilled,
+        (state, action: PayloadAction<AuthUser>) => {
+          state.user = action.payload;
+          state.status = 'authenticated';
+        },
+      )
+      .addMatcher(
         authApi.endpoints.login.matchFulfilled,
         (state, action: PayloadAction<AuthUser>) => {
           state.user = action.payload;

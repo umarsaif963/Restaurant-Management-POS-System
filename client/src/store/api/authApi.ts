@@ -10,6 +10,7 @@ import type {
   ResetPasswordInput,
   ResendEmailChangeOtpInput,
   StartEmailChangeInput,
+  UpdatePreferencesInput,
   UpdateProfileInput,
   VerifyEmailChangeInput,
 } from '@restaurant/shared';
@@ -54,6 +55,11 @@ export const authApi = apiSlice.injectEndpoints({
     }),
     updateProfile: build.mutation<AuthUser, UpdateProfileInput>({
       query: (body) => ({ url: '/v1/auth/me', method: 'PATCH', data: body }),
+      transformResponse: (response: ApiResponse<AuthSessionData>) => response.data!.user,
+      invalidatesTags: [{ type: 'Me' }],
+    }),
+    updatePreferences: build.mutation<AuthUser, UpdatePreferencesInput>({
+      query: (body) => ({ url: '/v1/auth/me/preferences', method: 'PATCH', data: body }),
       transformResponse: (response: ApiResponse<AuthSessionData>) => response.data!.user,
       invalidatesTags: [{ type: 'Me' }],
     }),
@@ -104,6 +110,7 @@ export const authApi = apiSlice.injectEndpoints({
 export const {
   useGetMeQuery,
   useUpdateProfileMutation,
+  useUpdatePreferencesMutation,
   useUploadAvatarMutation,
   useStartEmailChangeMutation,
   useVerifyEmailChangeMutation,

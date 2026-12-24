@@ -134,6 +134,9 @@ export interface RegisterRestaurantResponse {
 // Tenant identity carried by the signed-in user
 // ---------------------------------------------------------------------------
 
+export const THEME_PREFERENCES = ['LIGHT', 'DARK', 'SYSTEM'] as const;
+export type ThemePreference = (typeof THEME_PREFERENCES)[number];
+
 export interface AuthUser {
   id: string;
   name: string;
@@ -147,10 +150,14 @@ export interface AuthUser {
   restaurantId: string | null;
   restaurantName: string | null;
   restaurantSlug: string | null;
+  /** Public URL of the uploaded restaurant logo, or `null` when none is set. */
+  restaurantLogoUrl: string | null;
   /** Base currency of the authenticated tenant (ISO 4217 code). `null` only
    *  for the platform operator, who is not tied to a venue. */
   restaurantCurrency: string | null;
   permissions: Permission[];
+  /** Saved appearance choice for this account. */
+  themePreference: ThemePreference;
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;

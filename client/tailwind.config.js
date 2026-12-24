@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  darkMode: 'class',
   plugins: [
     // Edge shadows that appear only while a horizontally scrollable region
     // actually has content off-screen, so wide tables signal they can be
@@ -11,10 +12,10 @@ export default {
         '.scroll-x': {
           overflowX: 'auto',
           backgroundImage:
-            'linear-gradient(to right, #fffdf8 30%, rgba(255,253,248,0)),' +
-            'linear-gradient(to right, rgba(255,253,248,0), #fffdf8 70%),' +
-            'linear-gradient(to right, rgba(31,45,39,0.08), rgba(31,45,39,0)),' +
-            'linear-gradient(to left, rgba(31,45,39,0.08), rgba(31,45,39,0))',
+            'linear-gradient(to right, rgb(var(--color-cream)) 30%, rgb(var(--color-cream) / 0)),' +
+            'linear-gradient(to right, rgb(var(--color-cream) / 0), rgb(var(--color-cream)) 70%),' +
+            'linear-gradient(to right, rgb(31 45 39 / 0.08), rgb(31 45 39 / 0)),' +
+            'linear-gradient(to left, rgb(31 45 39 / 0.08), rgb(31 45 39 / 0))',
           backgroundPosition: 'left center, right center, left center, right center',
           backgroundRepeat: 'no-repeat',
           backgroundSize: '36px 100%, 36px 100%, 12px 100%, 12px 100%',
@@ -52,37 +53,40 @@ export default {
         ],
       },
       colors: {
-        // Landing-page palette: warm paper, sage, deep forest and terracotta.
-        paper: '#f8f4eb',
-        cream: '#fffdf8',
-        sand: '#efe7d8',
+        // Theme-aware palette. Each colour reads CSS variables declared in
+        // index.css (`:root` for light, `.dark` for dark, `.theme-light` for
+        // fixed light areas such as printed receipts).
+        paper: 'rgb(var(--color-paper) / <alpha-value>)',
+        cream: 'rgb(var(--color-cream) / <alpha-value>)',
+        sand: 'rgb(var(--color-sand) / <alpha-value>)',
         // Cream surfaces everywhere instead of harsh pure white, so every
         // card, modal and input sits on the same warm stock as the landing.
+        // `bg-white` is remapped to the card surface in dark mode (index.css).
         white: '#fffdf8',
         forest: {
-          50: '#f2f7f3',
-          100: '#e3ede5',
-          200: '#cfe0d3',
-          300: '#abc8b5',
-          400: '#7fa690',
-          500: '#527f6b',
-          600: '#3a6553',
-          700: '#2e5646',
-          800: '#264639',
-          900: '#1f3a30',
-          950: '#162b24',
+          50: 'rgb(var(--color-forest-50) / <alpha-value>)',
+          100: 'rgb(var(--color-forest-100) / <alpha-value>)',
+          200: 'rgb(var(--color-forest-200) / <alpha-value>)',
+          300: 'rgb(var(--color-forest-300) / <alpha-value>)',
+          400: 'rgb(var(--color-forest-400) / <alpha-value>)',
+          500: 'rgb(var(--color-forest-500) / <alpha-value>)',
+          600: 'rgb(var(--color-forest-600) / <alpha-value>)',
+          700: 'rgb(var(--color-forest-700) / <alpha-value>)',
+          800: 'rgb(var(--color-forest-800) / <alpha-value>)',
+          900: 'rgb(var(--color-forest-900) / <alpha-value>)',
+          950: 'rgb(var(--color-forest-950) / <alpha-value>)',
         },
         clay: {
-          50: '#fdf3ed',
-          100: '#fae3d5',
-          200: '#f4c8b0',
-          300: '#e9a380',
-          400: '#da7b52',
-          500: '#c65d2d',
-          600: '#b24e22',
-          700: '#933f1e',
-          800: '#76341b',
-          900: '#5f2c18',
+          50: 'rgb(var(--color-clay-50) / <alpha-value>)',
+          100: 'rgb(var(--color-clay-100) / <alpha-value>)',
+          200: 'rgb(var(--color-clay-200) / <alpha-value>)',
+          300: 'rgb(var(--color-clay-300) / <alpha-value>)',
+          400: 'rgb(var(--color-clay-400) / <alpha-value>)',
+          500: 'rgb(var(--color-clay-500) / <alpha-value>)',
+          600: 'rgb(var(--color-clay-600) / <alpha-value>)',
+          700: 'rgb(var(--color-clay-700) / <alpha-value>)',
+          800: 'rgb(var(--color-clay-800) / <alpha-value>)',
+          900: 'rgb(var(--color-clay-900) / <alpha-value>)',
         },
         // Legacy compatibility aliases. Older screens still use `slate` for
         // neutrals and `sky` for info states. `slate` is a warm sand/taupe
@@ -90,25 +94,51 @@ export default {
         // `sky` is muted slate-teal. New code should use `forest`, `clay`,
         // `paper`, `cream` and `sand` directly.
         slate: {
-          50: '#f9f5ec',
-          100: '#f2ebde',
-          200: '#e6dcc9',
-          300: '#d2c5ad',
-          400: '#a69680',
-          500: '#7e7161',
-          600: '#5e5345',
-          700: '#443c32',
-          800: '#2c3a33',
-          900: '#1f2d27',
+          50: 'rgb(var(--color-slate-50) / <alpha-value>)',
+          100: 'rgb(var(--color-slate-100) / <alpha-value>)',
+          200: 'rgb(var(--color-slate-200) / <alpha-value>)',
+          300: 'rgb(var(--color-slate-300) / <alpha-value>)',
+          400: 'rgb(var(--color-slate-400) / <alpha-value>)',
+          500: 'rgb(var(--color-slate-500) / <alpha-value>)',
+          600: 'rgb(var(--color-slate-600) / <alpha-value>)',
+          700: 'rgb(var(--color-slate-700) / <alpha-value>)',
+          800: 'rgb(var(--color-slate-800) / <alpha-value>)',
+          900: 'rgb(var(--color-slate-900) / <alpha-value>)',
         },
         sky: {
-          50: '#eff3f6',
-          100: '#dfe8ee',
-          400: '#7396ac',
-          500: '#557a92',
-          600: '#446279',
-          700: '#3a5265',
-          800: '#334655',
+          50: 'rgb(var(--color-sky-50) / <alpha-value>)',
+          100: 'rgb(var(--color-sky-100) / <alpha-value>)',
+          400: 'rgb(var(--color-sky-400) / <alpha-value>)',
+          500: 'rgb(var(--color-sky-500) / <alpha-value>)',
+          600: 'rgb(var(--color-sky-600) / <alpha-value>)',
+          700: 'rgb(var(--color-sky-700) / <alpha-value>)',
+          800: 'rgb(var(--color-sky-800) / <alpha-value>)',
+        },
+        red: {
+          50: 'rgb(var(--color-red-50) / <alpha-value>)',
+          100: 'rgb(var(--color-red-100) / <alpha-value>)',
+          200: 'rgb(var(--color-red-200) / <alpha-value>)',
+          300: 'rgb(var(--color-red-300) / <alpha-value>)',
+          400: 'rgb(var(--color-red-400) / <alpha-value>)',
+          500: 'rgb(var(--color-red-500) / <alpha-value>)',
+          600: 'rgb(var(--color-red-600) / <alpha-value>)',
+          700: 'rgb(var(--color-red-700) / <alpha-value>)',
+          800: 'rgb(var(--color-red-800) / <alpha-value>)',
+          900: 'rgb(var(--color-red-900) / <alpha-value>)',
+          950: 'rgb(var(--color-red-950) / <alpha-value>)',
+        },
+        amber: {
+          50: 'rgb(var(--color-amber-50) / <alpha-value>)',
+          100: 'rgb(var(--color-amber-100) / <alpha-value>)',
+          200: 'rgb(var(--color-amber-200) / <alpha-value>)',
+          300: 'rgb(var(--color-amber-300) / <alpha-value>)',
+          400: 'rgb(var(--color-amber-400) / <alpha-value>)',
+          500: 'rgb(var(--color-amber-500) / <alpha-value>)',
+          600: 'rgb(var(--color-amber-600) / <alpha-value>)',
+          700: 'rgb(var(--color-amber-700) / <alpha-value>)',
+          800: 'rgb(var(--color-amber-800) / <alpha-value>)',
+          900: 'rgb(var(--color-amber-900) / <alpha-value>)',
+          950: 'rgb(var(--color-amber-950) / <alpha-value>)',
         },
         // Deep green-black used for dark marketing bands and the footer.
         ink: {

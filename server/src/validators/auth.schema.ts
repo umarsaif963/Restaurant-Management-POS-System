@@ -48,3 +48,9 @@ export const verifyEmailChangeSchema = z.object({
 export const resendEmailChangeSchema = z.object({
   step: z.enum(['VERIFY_CURRENT', 'VERIFY_NEW']),
 });
+
+export const updatePreferencesSchema = z
+  .object({
+    themePreference: z.enum(['LIGHT', 'DARK', 'SYSTEM']),
+  })
+  .strict();

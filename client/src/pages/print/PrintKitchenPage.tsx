@@ -25,7 +25,7 @@ export function PrintKitchenPage() {
 
   if (isError || (!ticket && !kitchenOrderId)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
+      <div className="theme-light flex min-h-screen items-center justify-center bg-slate-100 p-6">
         <div className="w-full max-w-sm text-center">
           <p className="text-sm font-medium text-red-700">
             {error instanceof Error ? error.message : 'Ticket could not be loaded.'}
@@ -41,14 +41,14 @@ export function PrintKitchenPage() {
 
   if (!ticket) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="theme-light flex min-h-screen items-center justify-center">
         <Spinner className="h-6 w-6 text-slate-400" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-200 py-8">
+    <div className="theme-light min-h-screen bg-slate-200 py-8">
       <div className="mx-auto max-w-md px-4">
         <div className="no-print mb-4 flex items-center justify-between">
           <button type="button" className="btn-secondary" onClick={() => navigate(-1)}>

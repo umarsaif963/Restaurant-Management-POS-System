@@ -27,6 +27,7 @@ import {
   useUpdateOrderStatusMutation,
 } from '@/store/api/orderApi';
 import { useListOrderPaymentsQuery, useRecordPaymentMutation, useRefundPaymentMutation } from '@/store/api/paymentApi';
+import { useGetSettingsQuery } from '@/store/api/settingsApi';
 import { useListCategoriesQuery, useListItemsQuery } from '@/store/api/menuApi';
 import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/useToast';
@@ -174,6 +175,8 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
   const { currency, formatMoney } = useCurrency();
   const currentUser = useAppSelector((state) => state.auth.user);
   const canOperate = currentUser ? FRONT_OF_HOUSE.includes(currentUser.role) : false;
+  const { data: settingsView } = useGetSettingsQuery();
+  const cancellationSettings = settingsView?.settings;
 
   const { data: order, isFetching, isError, error, refetch } = useGetOrderQuery(orderId ?? '', {
     skip: !orderId,
@@ -264,7 +267,18 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
     canOperate && order ? (ORDER_STATUSES_ALLOW_ITEM_EDITS as readonly string[]).includes(order.status) : false;
 
   const advance = order ? ADVANCE[order.status] : undefined;
-  const canCancelOrder = order ? CANCELLABLE.includes(order.status) : false;
+  const hasCancelPermission = Boolean(currentUser?.permissions?.includes('ORDERS_CANCEL'));
+  const cancellationAllowedBySettings = cancellationSettings
+    ? cancellationSettings.cancellationEnabled &&
+      (cancellationSettings.cancellationPolicy !== 'MANAGERS_ONLY' ||
+        ['ADMIN', 'MANAGER'].includes(currentUser?.role ?? ''))
+    : true;
+  const canCancelOrder = order
+    ? CANCELLABLE.includes(order.status) &&
+      canOperate &&
+      hasCancelPermission &&
+      cancellationAllowedBySettings
+    : false;
   const canRecordPayment = Boolean(
     canOperate && order && order.status !== 'CANCELLED' && Number(order.balanceDue) > 0,
   );
@@ -778,7 +792,7 @@ export function OrderDetailModal({ orderId, onClose }: OrderDetailModalProps) {
               </div>
 
               {/* ---- Right column: dark payment panel ---- */}
-              <aside className="rounded-2xl bg-forest-900 p-5 text-white shadow-card sm:p-6 lg:sticky lg:top-6">
+              <aside className="theme-panel rounded-2xl bg-forest-900 p-5 text-white shadow-card sm:p-6 lg:sticky lg:top-6">
                 <p className="text-sm font-medium text-clay-100/80">Balance due</p>
                 <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-clay-300 sm:text-4xl">
                   {formatMoney(order.balanceDue)}

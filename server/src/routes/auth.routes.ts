@@ -72,6 +72,13 @@ router.patch(
   authController.updateProfile,
 );
 
+router.patch(
+  '/me/preferences',
+  authenticate(),
+  validate({ body: authSchemas.updatePreferencesSchema }),
+  authController.updatePreferences,
+);
+
 router.post(
   '/me/avatar',
   authenticate(),

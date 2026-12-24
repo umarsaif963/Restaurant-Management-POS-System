@@ -91,8 +91,8 @@ function renderEmailChangeOtp(params: {
       : 'Verify your new OrderRail email address';
   const action =
     params.target === 'current'
-      ? 'Enter it on the profile page to authorize the change.'
-      : 'Enter it on the profile page to confirm your new login email.';
+      ? 'Enter it in Settings > Privacy & Security to authorize the change.'
+      : 'Enter it in Settings > Privacy & Security to confirm your new login email.';
 
   const text = [
     `Hello ${params.name},`,

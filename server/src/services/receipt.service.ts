@@ -1,4 +1,14 @@
-import type { ReceiptView } from '@restaurant/shared';
+import type {
+  DateFormat,
+  ReceiptPaperSize,
+  ReceiptView,
+  TimeFormat,
+} from '@restaurant/shared';
+import {
+  DATE_FORMATS,
+  RECEIPT_PAPER_SIZES,
+  TIME_FORMATS,
+} from '@restaurant/shared';
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getOrder } from './order.service.js';
@@ -23,11 +33,28 @@ export async function buildReceipt(orderId: string): Promise<ReceiptView> {
     restaurantAddress: settings.restaurant.address,
     restaurantPhone: settings.restaurant.phone,
     restaurantEmail: settings.restaurant.email,
+    restaurantLogoUrl: settings.restaurant.logoUrl,
     currency: settings.restaurant.currency || settings.currency,
     receiptHeader: settings.receiptHeader,
     receiptFooter: settings.receiptFooter,
     showTaxOnReceipt: settings.showTaxOnReceipt,
     showServiceChargeOnReceipt: settings.showServiceChargeOnReceipt,
+    showLogoOnReceipt: settings.showLogoOnReceipt,
+    showCustomerOnReceipt: settings.showCustomerOnReceipt,
+    showOrderNumberOnReceipt: settings.showOrderNumberOnReceipt,
+    receiptPaperSize: (RECEIPT_PAPER_SIZES as readonly string[]).includes(settings.receiptPaperSize)
+      ? (settings.receiptPaperSize as ReceiptPaperSize)
+      : '80mm',
+    autoPrintReceipt: settings.autoPrintReceipt,
+    taxEnabled: settings.taxEnabled,
+    taxInclusive: settings.taxInclusive,
+    timezone: settings.timezone || 'UTC',
+    dateFormat: (DATE_FORMATS as readonly string[]).includes(settings.dateFormat)
+      ? (settings.dateFormat as DateFormat)
+      : 'MM/DD/YYYY',
+    timeFormat: (TIME_FORMATS as readonly string[]).includes(settings.timeFormat)
+      ? (settings.timeFormat as TimeFormat)
+      : '12h',
     serviceChargePct: settings.serviceChargePct.toString(),
     taxPercentage: settings.taxPercentage.toString(),
     payments,

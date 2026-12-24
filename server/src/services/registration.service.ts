@@ -77,6 +77,30 @@ export async function createRestaurantWithOwner(
           data: {
             restaurantId: restaurant.id,
             currency,
+            // New venues start with a clean, fully enabled default schedule.
+            // These match the Prisma defaults and document the baseline.
+            orderNumberPrefix: 'ORD',
+            timezone: 'UTC',
+            dateFormat: 'MM/DD/YYYY',
+            timeFormat: '12h',
+            taxEnabled: true,
+            taxInclusive: false,
+            serviceChargeEnabled: true,
+            serviceChargeDineIn: true,
+            serviceChargeTakeaway: false,
+            serviceChargeDelivery: false,
+            orderTypeDineIn: true,
+            orderTypeTakeaway: true,
+            orderTypeDelivery: true,
+            defaultOrderType: 'DINE_IN',
+            cancellationEnabled: true,
+            cancellationPolicy: 'PERMISSION',
+            discountEnabled: true,
+            showLogoOnReceipt: true,
+            showCustomerOnReceipt: true,
+            showOrderNumberOnReceipt: true,
+            receiptPaperSize: '80mm',
+            autoPrintReceipt: true,
           },
         });
 

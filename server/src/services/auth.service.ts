@@ -223,6 +223,26 @@ export async function updateProfile(params: {
   return toAuthUser(updated);
 }
 
+/** Updates the signed-in user's own appearance preference. */
+export async function updatePreferences(params: {
+  userId: string;
+  themePreference: 'LIGHT' | 'DARK' | 'SYSTEM';
+}): Promise<AuthUser> {
+  const existing = await prisma.user.findFirst({
+    where: { id: params.userId, status: 'ACTIVE' },
+    select: { id: true },
+  });
+  if (!existing) {
+    throw ApiError.unauthorized('Session is no longer valid');
+  }
+  const updated = await prisma.user.update({
+    where: { id: params.userId },
+    data: { themePreference: params.themePreference },
+    select: userAuthSelect,
+  });
+  return toAuthUser(updated);
+}
+
 export async function changePassword(params: {
   userId: string;
   currentPassword: string;

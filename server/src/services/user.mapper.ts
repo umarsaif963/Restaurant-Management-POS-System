@@ -14,10 +14,11 @@ export interface UserRow {
   role: UserRole;
   status: UserStatus;
   restaurantId: string | null;
-  restaurant?: { name: string; slug: string; currency: string } | null;
+  restaurant?: { name: string; slug: string; currency: string; logoUrl?: string | null } | null;
   extraPermissions: Permission[];
   restrictedPermissions: Permission[];
   mustChangePassword: boolean;
+  themePreference: 'LIGHT' | 'DARK' | 'SYSTEM';
   customRole?: {
     id: string;
     name: string;
@@ -38,10 +39,11 @@ export const userAuthSelect = {
   role: true,
   status: true,
   restaurantId: true,
-  restaurant: { select: { name: true, slug: true, currency: true } },
+  restaurant: { select: { name: true, slug: true, currency: true, logoUrl: true } },
   extraPermissions: true,
   restrictedPermissions: true,
   mustChangePassword: true,
+  themePreference: true,
   customRole: { select: { id: true, name: true, permissions: true } },
   invitedBy: { select: { name: true } },
   lastLoginAt: true,
@@ -65,6 +67,7 @@ export function toAuthUser(row: UserRow): AuthUser {
     restaurantId: row.restaurantId,
     restaurantName: row.restaurant?.name ?? null,
     restaurantSlug: row.restaurant?.slug ?? null,
+    restaurantLogoUrl: row.restaurant?.logoUrl ?? null,
     restaurantCurrency: row.restaurant?.currency ?? null,
     permissions: resolveUserPermissions({
       role: row.role,
@@ -73,6 +76,7 @@ export function toAuthUser(row: UserRow): AuthUser {
       customRole: row.customRole ? { permissions: row.customRole.permissions } : null,
       customRolePermissions: row.customRole?.permissions ?? null,
     }) as never,
+    themePreference: row.themePreference,
     lastLoginAt: row.lastLoginAt ? row.lastLoginAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

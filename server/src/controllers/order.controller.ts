@@ -8,6 +8,7 @@ import type {
 } from '@restaurant/shared';
 import * as orderService from '../services/order.service.js';
 import * as receiptService from '../services/receipt.service.js';
+import * as settingsService from '../services/settings.service.js';
 import * as inventoryService from '../services/inventory.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -76,6 +77,17 @@ export const updateStatus = asyncHandler(async (req: Request, res: Response) => 
     const permissions = req.authenticated?.permissions ?? [];
     if (!permissions.includes('ORDERS_CANCEL')) {
       throw ApiError.forbidden('You do not have permission to cancel orders');
+    }
+
+    const { settings } = await settingsService.getSettings();
+    if (!settings.cancellationEnabled) {
+      throw ApiError.forbidden('Order cancellation is disabled in restaurant settings');
+    }
+    if (
+      settings.cancellationPolicy === 'MANAGERS_ONLY' &&
+      !['ADMIN', 'MANAGER'].includes(req.authenticated?.role ?? '')
+    ) {
+      throw ApiError.forbidden('Only managers and admins can cancel orders');
     }
 
     // Voiding a sale that has already been paid for gives the money back, so

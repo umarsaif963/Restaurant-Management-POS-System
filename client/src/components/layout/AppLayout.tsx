@@ -1,11 +1,22 @@
+import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { Toaster } from '@/components/ui/Toaster';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
+import { useAppSelector } from '@/store/hooks';
+import { syncThemeFromServer } from '@/utils/theme';
 
 function RealtimeSync() {
   useRealtimeSync();
+  return null;
+}
+
+function ThemeSync() {
+  const preference = useAppSelector((state) => state.auth.user?.themePreference);
+  useEffect(() => {
+    syncThemeFromServer(preference);
+  }, [preference]);
   return null;
 }
 
@@ -23,6 +34,7 @@ export function AppLayout() {
       </div>
       <Toaster />
       <RealtimeSync />
+      <ThemeSync />
     </div>
   );
 }
