@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, RotateCw, Trash2, UtensilsCrossed } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Plus,
+  RotateCw,
+  Trash2,
+  UtensilsCrossed,
+} from 'lucide-react';
 import type { ListMenuItemsQuery, MenuCategoryProfile, MenuItemProfile, UserRole } from '@restaurant/shared';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Spinner } from '@/components/ui/Spinner';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -25,7 +32,20 @@ const PAGE_SIZE = 20;
 const MANAGER_ROLES: readonly UserRole[] = ['ADMIN', 'MANAGER'];
 
 const TH_BASE =
-  '!border-b !border-forest-900/10 !bg-transparent !py-3.5 !px-3 !text-left !text-xs !font-semibold !normal-case !tracking-normal !text-forest-900/55';
+  '!border-b !border-forest-900/[0.06] !px-4 !py-3.5 !text-xs !font-semibold !normal-case !tracking-normal sm:!px-6';
+
+function paginationItems(page: number, totalPages: number): Array<number | 'gap'> {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  if (page <= 3) {
+    return [1, 2, 3, 4, 'gap', totalPages];
+  }
+  if (page >= totalPages - 2) {
+    return [1, 'gap', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+  }
+  return [1, 'gap', page - 1, page, page + 1, 'gap', totalPages];
+}
 
 function formatPriceValue(value: string): string {
   const amount = Number(value);
@@ -72,6 +92,14 @@ export function MenuPage() {
   const { data: items, isError: itemsError, isFetching, refetch: refetchItems } = useListItemsQuery(query);
   const [deleteCategory, { isLoading: deletingCategory }] = useDeleteCategoryMutation();
   const [deleteItem, { isLoading: deletingItem }] = useDeleteItemMutation();
+
+  // If a change leaves the current page past the end of the result set, move
+  // back to the last page that still has rows.
+  useEffect(() => {
+    if (items && items.totalPages > 0 && items.page > items.totalPages) {
+      setPage(items.totalPages);
+    }
+  }, [items]);
 
   async function handleDeleteCategory() {
     if (!categoryToDelete) return;
@@ -123,9 +151,16 @@ export function MenuPage() {
     ? categories.reduce((sum, category) => sum + category.itemCount, 0)
     : (items?.total ?? 0);
   const itemsHeading = selectedCategory ? selectedCategory.name : 'All items';
-  const itemsSummary = items
-    ? `Showing ${items.items.length} of ${items.total} ${items.total === 1 ? 'item' : 'items'}`
-    : 'Loading items…';
+
+  const rows = items?.items ?? [];
+  const rangeStart = items && rows.length > 0 ? (items.page - 1) * items.limit + 1 : 0;
+  const rangeEnd = items && rows.length > 0 ? rangeStart + rows.length - 1 : 0;
+  const pageButtons = items ? paginationItems(items.page, items.totalPages) : [];
+
+  const badgeClass = (active: boolean) =>
+    `inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition ${
+      active ? 'bg-forest-800 text-cream' : 'bg-forest-900/[0.07] text-forest-900/65'
+    }`;
 
   return (
     <div>
@@ -134,16 +169,16 @@ export function MenuPage() {
         description="Categories, items, variations and add-ons."
         actions={
           canManage && (
-            <div className="flex gap-2">
+            <>
               <button type="button" className="btn-secondary" onClick={openCreateCategory}>
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Add category
               </button>
               <button type="button" className="btn-primary" onClick={openCreateItem}>
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Add item
               </button>
-            </div>
+            </>
           )
         }
       />
@@ -151,105 +186,97 @@ export function MenuPage() {
       {error ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <p className="text-sm text-slate-500">Could not load the menu.</p>
-          <button type="button" className="btn-secondary" onClick={() => { refetchCategories(); refetchItems(); }}>
-            <RotateCw className="h-4 w-4" />
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              refetchCategories();
+              refetchItems();
+            }}
+          >
+            <RotateCw className="h-4 w-4" aria-hidden="true" />
             Retry
           </button>
         </div>
       ) : (
-        <section className="flex flex-col gap-5 xl:flex-row xl:items-start xl:gap-6">
-          <aside
-            aria-label="Menu categories"
-            className="min-w-0 rounded-2xl border border-forest-900/10 bg-cream p-2 shadow-card xl:w-[240px] xl:shrink-0"
-          >
-            <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-col xl:overflow-visible">
-              <button
-                type="button"
-                aria-pressed={categoryId === ''}
-                onClick={() => setCategoryId('')}
-                className={[
-                  'flex shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-left text-[15px] font-semibold transition xl:w-full',
-                  categoryId === ''
-                    ? 'bg-forest-700 text-white shadow-sm'
-                    : 'text-forest-900 hover:bg-forest-50',
-                ].join(' ')}
-              >
-                <span className="truncate">All</span>
-                <span
-                  className={`text-sm font-bold tabular-nums ${
-                    categoryId === '' ? 'text-white/90' : 'text-forest-900'
+        <>
+          <nav aria-label="Menu categories" className="mb-5 border-b border-forest-900/10">
+            <div className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8">
+              <div className="relative shrink-0 pb-3">
+                <button
+                  type="button"
+                  aria-pressed={categoryId === ''}
+                  onClick={() => setCategoryId('')}
+                  className={`flex items-center gap-2 whitespace-nowrap text-sm transition ${
+                    categoryId === ''
+                      ? 'font-semibold text-forest-950'
+                      : 'font-medium text-forest-900/65 hover:text-forest-950'
                   }`}
                 >
-                  {totalItemCount}
-                </span>
-              </button>
+                  <span>All</span>
+                  <span className={badgeClass(categoryId === '')}>{totalItemCount}</span>
+                </button>
+                {categoryId === '' && (
+                  <span
+                    className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-clay-500"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
               {(categories ?? []).map((category) => {
                 const active = categoryId === category.id;
                 return (
-                  <div key={category.id} className="group relative shrink-0 xl:w-full">
+                  <div key={category.id} className="relative flex shrink-0 items-center gap-1.5 pb-3">
                     <button
                       type="button"
                       aria-pressed={active}
                       onClick={() => setCategoryId(category.id)}
-                      className={[
-                        'flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-left text-[15px] font-semibold transition',
-                        canManage ? 'pr-16 xl:pr-4' : '',
+                      className={`flex items-center gap-2 whitespace-nowrap text-sm transition ${
                         active
-                          ? 'bg-forest-700 text-white shadow-sm'
-                          : 'text-forest-900 hover:bg-forest-50',
-                      ].join(' ')}
+                          ? 'font-semibold text-forest-950'
+                          : 'font-medium text-forest-900/65 hover:text-forest-950'
+                      }`}
                     >
-                      <span className="truncate">{category.name}</span>
-                      <span
-                        className={`text-sm font-bold tabular-nums transition-opacity xl:group-hover:opacity-0 xl:group-focus-within:opacity-0 ${
-                          active ? 'text-white/90' : 'text-forest-900'
-                        }`}
-                      >
-                        {category.itemCount}
-                      </span>
+                      <span>{category.name}</span>
+                      <span className={badgeClass(active)}>{category.itemCount}</span>
                     </button>
-                    {canManage && (
-                      <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5 transition-opacity xl:opacity-0 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100">
+                    {active && canManage && (
+                      <span className="flex items-center">
                         <button
                           type="button"
                           onClick={() => openEditCategory(category)}
-                          className={`rounded-lg p-1.5 transition ${
-                            active
-                              ? 'text-white/75 hover:bg-white/15 hover:text-white'
-                              : 'text-forest-900/40 hover:bg-forest-100 hover:text-forest-800'
-                          }`}
+                          className="rounded-md p-1 text-forest-900/45 transition hover:bg-forest-50 hover:text-forest-800"
                           title="Edit category"
                           aria-label={`Edit category ${category.name}`}
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setCategoryToDelete(category)}
-                          className={`rounded-lg p-1.5 transition ${
-                            active
-                              ? 'text-white/75 hover:bg-white/15 hover:text-white'
-                              : 'text-forest-900/40 hover:bg-red-50 hover:text-red-600'
-                          }`}
+                          className="rounded-md p-1 text-forest-900/45 transition hover:bg-red-50 hover:text-red-600"
                           title="Delete category"
                           aria-label={`Delete category ${category.name}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
-                      </div>
+                      </span>
+                    )}
+                    {active && (
+                      <span
+                        className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-clay-500"
+                        aria-hidden="true"
+                      />
                     )}
                   </div>
                 );
               })}
             </div>
-          </aside>
+          </nav>
 
-          <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-forest-900/10 bg-cream shadow-card">
-            <div className="flex flex-col gap-3 border-b border-forest-900/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
-              <div className="min-w-0">
-                <h2 className="text-xl font-bold tracking-tight text-forest-950">{itemsHeading}</h2>
-                <p className="mt-1 text-sm text-forest-900/55">{itemsSummary}</p>
-              </div>
+          <section className="overflow-hidden rounded-2xl border border-forest-900/10 bg-cream shadow-card">
+            <div className="flex flex-col gap-3 border-b border-forest-900/[0.08] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+              <h2 className="text-xl font-bold tracking-tight text-forest-950">{itemsHeading}</h2>
               <div className="w-full sm:w-[300px] sm:shrink-0">
                 <input
                   type="search"
@@ -263,32 +290,70 @@ export function MenuPage() {
             </div>
 
             <div className="scroll-x">
-              <table className="w-full min-w-[760px] table-auto text-left">
+              <table className="w-full min-w-[880px] text-left text-sm">
                 <thead>
                   <tr>
-                    <th className={`${TH_BASE} !pl-5 !pr-3`}>Item</th>
-                    <th className={`${TH_BASE} w-[92px]`}>Price ({currency})</th>
-                    <th className={`${TH_BASE} w-[60px]`}>Tax</th>
-                    <th className={`${TH_BASE} w-[82px]`}>Prep</th>
-                    <th className={`${TH_BASE} w-[98px]`}>Variations</th>
-                    <th className={`${TH_BASE} w-[86px]`}>Add-ons</th>
-                    <th className={`${TH_BASE} w-[104px]`}>Status</th>
-                    <th className={`${TH_BASE} w-[72px] !pr-5`}>Actions</th>
+                    <th scope="col" className={TH_BASE}>
+                      Item
+                    </th>
+                    <th scope="col" className={`${TH_BASE} w-[130px]`}>
+                      Price ({currency})
+                    </th>
+                    <th scope="col" className={`${TH_BASE} w-[80px]`}>
+                      Tax
+                    </th>
+                    <th scope="col" className={`${TH_BASE} w-[90px]`}>
+                      Prep
+                    </th>
+                    <th scope="col" className={`${TH_BASE} w-[110px]`}>
+                      Variations
+                    </th>
+                    <th scope="col" className={`${TH_BASE} w-[96px]`}>
+                      Add-ons
+                    </th>
+                    <th scope="col" className={`${TH_BASE} w-[120px]`}>
+                      Status
+                    </th>
+                    <th scope="col" className={`${TH_BASE} w-[110px] text-right`}>
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-forest-900/[0.08]">
                   {isFetching && !items ? (
-                    Array.from({ length: 6 }).map((_, index) => (
+                    Array.from({ length: PAGE_SIZE }).map((_, index) => (
                       <tr key={index}>
-                        <td className="px-5 py-4" colSpan={8}>
-                          <Skeleton className="h-9 w-full" />
+                        <td className="min-w-[220px] px-4 py-4 sm:px-6">
+                          <Skeleton className="h-4 w-40 max-w-full" />
+                          <Skeleton className="mt-2 h-3 w-24 max-w-full" />
+                        </td>
+                        <td className="px-4 py-4 sm:px-6">
+                          <Skeleton className="h-4 w-14" />
+                        </td>
+                        <td className="px-4 py-4 sm:px-6">
+                          <Skeleton className="h-4 w-10" />
+                        </td>
+                        <td className="px-4 py-4 sm:px-6">
+                          <Skeleton className="h-4 w-14" />
+                        </td>
+                        <td className="px-4 py-4 sm:px-6">
+                          <Skeleton className="h-4 w-6" />
+                        </td>
+                        <td className="px-4 py-4 sm:px-6">
+                          <Skeleton className="h-4 w-6" />
+                        </td>
+                        <td className="px-4 py-4 sm:px-6">
+                          <Skeleton className="h-4 w-16" />
+                        </td>
+                        <td className="px-4 py-4 sm:px-6">
+                          <Skeleton className="ml-auto h-4 w-14" />
                         </td>
                       </tr>
                     ))
-                  ) : items && items.items.length > 0 ? (
-                    items.items.map((item) => (
+                  ) : rows.length > 0 ? (
+                    rows.map((item) => (
                       <tr key={item.id}>
-                        <td className="py-4 pl-5 pr-3 align-middle">
+                        <td className="min-w-[220px] px-4 py-4 align-middle sm:px-6">
                           <p className="text-[15px] font-bold leading-snug tracking-tight text-forest-950">
                             {item.name}
                           </p>
@@ -297,30 +362,24 @@ export function MenuPage() {
                             {item.sku && `, ${item.sku}`}
                           </p>
                         </td>
-                        <td className="px-3 py-4 align-middle">
+                        <td className="whitespace-nowrap px-4 py-4 align-middle sm:px-6">
                           <span className="text-[15px] font-bold tabular-nums text-forest-950">
                             {formatPriceValue(item.price)}
                           </span>
                         </td>
-                        <td className="px-3 py-4 align-middle">
-                          <span className="text-sm text-forest-900/75">{item.taxRate}%</span>
+                        <td className="whitespace-nowrap px-4 py-4 align-middle text-forest-900/75 sm:px-6">
+                          {item.taxRate}%
                         </td>
-                        <td className="px-3 py-4 align-middle">
-                          <span className="text-sm text-forest-900/75">
-                            {item.preparationTime ? `${item.preparationTime} min` : '—'}
-                          </span>
+                        <td className="whitespace-nowrap px-4 py-4 align-middle text-forest-900/75 sm:px-6">
+                          {item.preparationTime ? `${item.preparationTime} min` : '—'}
                         </td>
-                        <td className="px-3 py-4 align-middle">
-                          <span className="text-sm tabular-nums text-forest-900/75">
-                            {item.variations.length}
-                          </span>
+                        <td className="whitespace-nowrap px-4 py-4 align-middle tabular-nums text-forest-900/75 sm:px-6">
+                          {item.variations.length}
                         </td>
-                        <td className="px-3 py-4 align-middle">
-                          <span className="text-sm tabular-nums text-forest-900/75">
-                            {item.addOns.length}
-                          </span>
+                        <td className="whitespace-nowrap px-4 py-4 align-middle tabular-nums text-forest-900/75 sm:px-6">
+                          {item.addOns.length}
                         </td>
-                        <td className="px-3 py-4 align-middle">
+                        <td className="whitespace-nowrap px-4 py-4 align-middle sm:px-6">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-forest-900/75">
                               <span
@@ -338,9 +397,9 @@ export function MenuPage() {
                             )}
                           </div>
                         </td>
-                        <td className="py-4 pl-3 pr-5 align-middle">
+                        <td className="px-4 py-4 align-middle sm:px-6">
                           {canManage && (
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center justify-end gap-1">
                               <button
                                 type="button"
                                 onClick={() => openEditItem(item)}
@@ -348,7 +407,7 @@ export function MenuPage() {
                                 title="Edit item"
                                 aria-label={`Edit ${item.name}`}
                               >
-                                <Pencil className="h-4 w-4" />
+                                <Pencil className="h-4 w-4" aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
@@ -357,7 +416,7 @@ export function MenuPage() {
                                 title="Delete item"
                                 aria-label={`Delete ${item.name}`}
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
                               </button>
                             </div>
                           )}
@@ -391,18 +450,70 @@ export function MenuPage() {
               </table>
             </div>
 
-            {items && items.total > 0 && (
-              <div className="border-t border-forest-900/[0.08] px-5 py-4 sm:px-6">
-                <Pagination page={items.page} totalPages={items.totalPages} total={items.total} onPageChange={setPage} />
-              </div>
-            )}
             {isFetching && items && (
-              <div className="flex justify-center border-t border-forest-900/[0.08] py-3">
+              <div className="flex justify-center border-t border-forest-900/[0.08] py-2.5">
                 <Spinner className="h-4 w-4 text-forest-900/40" />
               </div>
             )}
-          </div>
-        </section>
+          </section>
+
+          {items && items.total > 0 && rows.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-500">
+                Showing {rangeStart}–{rangeEnd} of {items.total}{' '}
+                {items.total === 1 ? 'item' : 'items'}
+              </p>
+              {items.totalPages > 1 && (
+                <nav aria-label="Menu pages" className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Previous page"
+                    onClick={() => setPage(items.page - 1)}
+                    disabled={items.page <= 1}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-clay-300 hover:text-clay-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  {pageButtons.map((item, index) =>
+                    item === 'gap' ? (
+                      <span
+                        key={`gap-${index}`}
+                        aria-hidden="true"
+                        className="px-1 text-sm text-slate-400"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        aria-label={`Page ${item}`}
+                        aria-current={item === items.page ? 'page' : undefined}
+                        onClick={() => setPage(item)}
+                        className={`flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-sm font-medium shadow-sm transition ${
+                          item === items.page
+                            ? 'border-clay-500 bg-clay-500 text-white'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-clay-300 hover:text-clay-700'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    ),
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Next page"
+                    onClick={() => setPage(items.page + 1)}
+                    disabled={items.page >= items.totalPages}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-clay-300 hover:text-clay-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </nav>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       <CategoryFormModal

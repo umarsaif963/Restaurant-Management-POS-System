@@ -4,19 +4,27 @@ import { X } from 'lucide-react';
 interface ModalProps {
   open: boolean;
   title: string;
+  subtitle?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   maxWidthClass?: string;
+  headerVariant?: 'default' | 'forest';
+  bodyClassName?: string;
+  footerClassName?: string;
 }
 
 export function Modal({
   open,
   title,
+  subtitle,
   onClose,
   children,
   footer,
   maxWidthClass = 'max-w-lg',
+  headerVariant = 'default',
+  bodyClassName,
+  footerClassName,
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -28,6 +36,8 @@ export function Modal({
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const forestHeader = headerVariant === 'forest';
 
   return (
     <div
@@ -48,20 +58,45 @@ export function Modal({
       <div
         className={`relative flex w-full animate-fade-in flex-col bg-white shadow-pop sm:max-h-[85vh] sm:animate-scale-in sm:rounded-2xl ${maxWidthClass}`}
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h3 className="text-[15px] font-bold tracking-tight text-slate-900">{title}</h3>
+        <header
+          className={
+            forestHeader
+              ? 'theme-panel flex shrink-0 items-center justify-between gap-4 bg-forest-700 px-5 py-4 text-white sm:rounded-t-2xl sm:px-6 sm:py-5'
+              : 'flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4'
+          }
+        >
+          <div className="min-w-0">
+            <h3
+              className={
+                forestHeader
+                  ? 'truncate text-lg font-bold tracking-tight text-white sm:text-xl'
+                  : 'text-[15px] font-bold tracking-tight text-slate-900'
+              }
+            >
+              {title}
+            </h3>
+            {subtitle && <p className="mt-0.5 truncate text-xs text-white/75">{subtitle}</p>}
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="-mr-1.5 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className={
+              forestHeader
+                ? '-mr-1.5 shrink-0 rounded-lg p-2 text-white/80 transition hover:bg-white/10 hover:text-white'
+                : '-mr-1.5 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600'
+            }
             aria-label="Close dialog"
           >
             <X className="h-5 w-5" />
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto px-5 py-4 sm:max-h-[70vh]">{children}</div>
+        <div className={`flex-1 overflow-y-auto ${bodyClassName ?? 'px-5 py-4 sm:max-h-[70vh]'}`}>
+          {children}
+        </div>
         {footer && (
-          <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-4 sm:flex-row sm:justify-end">
+          <footer
+            className={`flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-4 sm:flex-row sm:justify-end ${footerClassName ?? ''}`}
+          >
             {footer}
           </footer>
         )}
